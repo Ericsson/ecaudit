@@ -22,7 +22,7 @@
         <artifactId>parent_c6.0</artifactId>
         <version>3.1.6-SNAPSHOT</version>
     </parent>
-    <artifactId>integration-test-allow-all-authorizer_c5.1</artifactId>
+    <artifactId>integration-test-allow-all-authorizer_c6.0</artifactId>
 
     <name>Ericsson Cassandra Audit - Allow All Authorizer IT</name>
 

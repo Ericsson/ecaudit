@@ -22,7 +22,7 @@
         <artifactId>parent_c6.0</artifactId>
         <version>3.1.6-SNAPSHOT</version>
     </parent>
-    <artifactId>test-utils_c5.1</artifactId>
+    <artifactId>test-utils_c6.0</artifactId>
     <packaging>jar</packaging>
 
     <name>Ericsson Cassandra Audit - Test Utils</name>
