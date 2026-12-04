@@ -76,7 +76,7 @@ public class PreparedAuditOperation implements AuditOperation
      */
     private String bindValues()
     {
-        if (!options.hasColumnSpecifications())
+        if (!options.hasColumnSpecifications() || options.getColumnSpecifications().isEmpty())
         {
             return preparedStatement;
         }

@@ -126,6 +126,21 @@ public class TestPreparedAuditOperation
     }
 
     @Test
+    public void testStatementWithoutBoundValuesIsUnchanged()
+    {
+        String preparedStatement = "ALTER ROLE wcdbcd_admin WITH PASSWORD = 'cassandra'";
+
+        when(mockOptions.hasColumnSpecifications()).thenReturn(true);
+        when(mockOptions.getColumnSpecifications()).thenReturn(ImmutableList.of());
+
+        PreparedAuditOperation auditOperation;
+        auditOperation = new PreparedAuditOperation(preparedStatement, mockOptions, SHOW_ALL_SUPPRESSOR);
+
+        assertThat(auditOperation.getOperationString()).isEqualTo(preparedStatement);
+        assertThat(auditOperation.getNakedOperationString()).isEqualTo(preparedStatement);
+    }
+
+    @Test
     public void testSuppressor()
     {
         String preparedStatement = "insert into ks1.t1 (k1, k2, k3) values (?, ?, ?)";
