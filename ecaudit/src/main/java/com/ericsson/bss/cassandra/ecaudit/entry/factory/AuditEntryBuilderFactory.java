@@ -56,6 +56,11 @@ import org.apache.cassandra.cql3.statements.schema.AlterKeyspaceStatement;
 import org.apache.cassandra.cql3.statements.schema.AlterTableStatement;
 import org.apache.cassandra.cql3.statements.schema.AlterTypeStatement;
 import org.apache.cassandra.cql3.statements.schema.AlterViewStatement;
+import org.apache.cassandra.cql3.statements.schema.CommentOnColumnStatement;
+import org.apache.cassandra.cql3.statements.schema.CommentOnKeyspaceStatement;
+import org.apache.cassandra.cql3.statements.schema.CommentOnTableStatement;
+import org.apache.cassandra.cql3.statements.schema.CommentOnUserTypeFieldStatement;
+import org.apache.cassandra.cql3.statements.schema.CommentOnUserTypeStatement;
 import org.apache.cassandra.cql3.statements.schema.CreateAggregateStatement;
 import org.apache.cassandra.cql3.statements.schema.CreateFunctionStatement;
 import org.apache.cassandra.cql3.statements.schema.CreateIndexStatement;
@@ -72,6 +77,12 @@ import org.apache.cassandra.cql3.statements.schema.DropTableStatement;
 import org.apache.cassandra.cql3.statements.schema.DropTriggerStatement;
 import org.apache.cassandra.cql3.statements.schema.DropTypeStatement;
 import org.apache.cassandra.cql3.statements.schema.DropViewStatement;
+import org.apache.cassandra.cql3.statements.schema.SchemaDescriptionStatement;
+import org.apache.cassandra.cql3.statements.schema.SecurityLabelOnColumnStatement;
+import org.apache.cassandra.cql3.statements.schema.SecurityLabelOnKeyspaceStatement;
+import org.apache.cassandra.cql3.statements.schema.SecurityLabelOnTableStatement;
+import org.apache.cassandra.cql3.statements.schema.SecurityLabelOnUserTypeFieldStatement;
+import org.apache.cassandra.cql3.statements.schema.SecurityLabelOnUserTypeStatement;
 import org.apache.cassandra.exceptions.InvalidRequestException;
 import org.apache.cassandra.service.ClientState;
 
@@ -81,6 +92,7 @@ public class AuditEntryBuilderFactory
     private static final String KEYSPACE_NAME = "keyspaceName";
     private static final String NAME = "name";
     private static final String TABLE_NAME = "tableName";
+    private static final String TYPE_NAME = "typeName";
 
     private static final Logger LOG = LoggerFactory.getLogger(AuditEntryBuilderFactory.class);
 
@@ -453,7 +465,8 @@ public class AuditEntryBuilderFactory
                 || statement instanceof CreateIndexStatement
                 || statement instanceof DropIndexStatement
                 || statement instanceof CreateTriggerStatement
-                || statement instanceof DropTriggerStatement;
+                || statement instanceof DropTriggerStatement
+                || statement instanceof SchemaDescriptionStatement;
     }
 
     private boolean isAlterSchemaStatement(Raw parsedStatement)
@@ -477,7 +490,8 @@ public class AuditEntryBuilderFactory
                 || parsedStatement instanceof CreateIndexStatement.Raw
                 || parsedStatement instanceof DropIndexStatement.Raw
                 || parsedStatement instanceof CreateTriggerStatement.Raw
-                || parsedStatement instanceof DropTriggerStatement.Raw;
+                || parsedStatement instanceof DropTriggerStatement.Raw
+                || isSchemaDescriptionStatement(parsedStatement);
     }
 
     @SuppressWarnings("PMD")
@@ -569,6 +583,11 @@ public class AuditEntryBuilderFactory
         if (statement instanceof DropTriggerStatement)
         {
             return createDropTriggerEntryBuilder((DropTriggerStatement) statement);
+        }
+
+        if (statement instanceof SchemaDescriptionStatement)
+        {
+            return createSchemaDescriptionEntryBuilder((SchemaDescriptionStatement) statement);
         }
 
         LOG.warn("Detected unrecognized SchemaAlteringStatement in audit mapping");
@@ -664,6 +683,11 @@ public class AuditEntryBuilderFactory
         if (parsedStatement instanceof DropTriggerStatement.Raw)
         {
             return createDropTriggerEntryBuilder((DropTriggerStatement.Raw) parsedStatement);
+        }
+
+        if (isSchemaDescriptionStatement(parsedStatement))
+        {
+            return createSchemaDescriptionEntryBuilder(parsedStatement);
         }
 
         LOG.warn("Detected unrecognized SchemaAlteringStatement in audit mapping");
@@ -1031,6 +1055,81 @@ public class AuditEntryBuilderFactory
         return AuditEntry.newBuilder()
                          .permissions(USE_PERMISSIONS)
                          .resource(DataResource.table(name.getKeyspace(), name.getName()));
+    }
+
+    /**
+     * Covers the Cassandra 6 statements {@code COMMENT ON ...} and {@code SECURITY LABEL ON ...}.
+     * Cassandra requires ALTER on the keyspace (keyspace statements), on the table (table and column statements)
+     * or on all tables in the keyspace (user defined type and type field statements).
+     */
+    private Builder createSchemaDescriptionEntryBuilder(SchemaDescriptionStatement statement)
+    {
+        String keyspace = statement.getAuditLogContext().keyspace;
+        boolean tableScoped = statement instanceof CommentOnTableStatement
+                              || statement instanceof CommentOnColumnStatement
+                              || statement instanceof SecurityLabelOnTableStatement
+                              || statement instanceof SecurityLabelOnColumnStatement;
+
+        DataResource resource = tableScoped
+                                ? DataResource.table(keyspace, statement.getAuditLogContext().scope)
+                                : DataResource.keyspace(keyspace);
+
+        return AuditEntry.newBuilder()
+                         .permissions(ALTER_PERMISSIONS)
+                         .resource(resource);
+    }
+
+    private Builder createSchemaDescriptionEntryBuilder(Raw parsedStatement)
+    {
+        DataResource resource;
+        if (parsedStatement instanceof CommentOnKeyspaceStatement.Raw
+            || parsedStatement instanceof SecurityLabelOnKeyspaceStatement.Raw)
+        {
+            resource = DataResource.keyspace(readRawField(parsedStatement, KEYSPACE_NAME, String.class));
+        }
+        else if (parsedStatement instanceof CommentOnTableStatement.Raw
+                 || parsedStatement instanceof CommentOnColumnStatement.Raw
+                 || parsedStatement instanceof SecurityLabelOnTableStatement.Raw
+                 || parsedStatement instanceof SecurityLabelOnColumnStatement.Raw)
+        {
+            QualifiedName name = readRawField(parsedStatement, TABLE_NAME, QualifiedName.class);
+            resource = DataResource.table(name.getKeyspace(), name.getName());
+        }
+        else
+        {
+            UTName name = readRawField(parsedStatement, TYPE_NAME, UTName.class);
+            resource = DataResource.keyspace(name.getKeyspace());
+        }
+
+        return AuditEntry.newBuilder()
+                         .permissions(ALTER_PERMISSIONS)
+                         .resource(resource);
+    }
+
+    private boolean isSchemaDescriptionStatement(Raw parsedStatement)
+    {
+        return parsedStatement instanceof CommentOnKeyspaceStatement.Raw
+               || parsedStatement instanceof CommentOnTableStatement.Raw
+               || parsedStatement instanceof CommentOnColumnStatement.Raw
+               || parsedStatement instanceof CommentOnUserTypeStatement.Raw
+               || parsedStatement instanceof CommentOnUserTypeFieldStatement.Raw
+               || parsedStatement instanceof SecurityLabelOnKeyspaceStatement.Raw
+               || parsedStatement instanceof SecurityLabelOnTableStatement.Raw
+               || parsedStatement instanceof SecurityLabelOnColumnStatement.Raw
+               || parsedStatement instanceof SecurityLabelOnUserTypeStatement.Raw
+               || parsedStatement instanceof SecurityLabelOnUserTypeFieldStatement.Raw;
+    }
+
+    private static <T> T readRawField(Object statement, String fieldName, Class<T> type)
+    {
+        try
+        {
+            return type.cast(FieldUtils.readField(statement, fieldName, true));
+        }
+        catch (IllegalAccessException e)
+        {
+            throw new CassandraAuditException("Failed to resolve resource", e);
+        }
     }
 
     private Builder createDefaultEntryBuilder()
