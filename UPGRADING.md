@@ -4,6 +4,16 @@ Below you'll find special instructions to consider when upgrading to a new versi
 Check out the [change log](CHANGES.md) for a full list of new features and fixes.
 
 
+## To version 3.1.6
+
+The `eclog` jar is no longer shaded, so `java -jar eclog.jar` no longer works.
+Run the tool with its dependencies on the classpath instead, see [The eclog tool](doc/chronicle_logger.md#the-eclog-tool):
+
+```bash
+$ java -cp "eclog.jar:<dependency-jars>/*" com.ericsson.bss.cassandra.ecaudit.eclog.EcLog <log-dir>
+```
+
+
 ## Notes regarding Cassandra 6.0
 
 For ecAudit to support Cassandra 6.0 the table role_audit_whitelists_v2 that ecAudit has created in the system_auth keyspace will move to a new keyspace.

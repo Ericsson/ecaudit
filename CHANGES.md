@@ -2,6 +2,7 @@
 
 ## Version 3.1.6
 
+* The `eclog` artifact is no longer a shaded (fat) jar, its dependencies must be provided on the classpath - see [UPGRADING.md](UPGRADING.md)
 * Fix last character of a prepared statement without bound values being replaced by `]` in the audit log - #477
 
 ## Version 3.1.5 (only flavor ecaudit_c5.0)
