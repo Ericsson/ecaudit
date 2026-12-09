@@ -72,37 +72,4 @@
         </dependency>
     </dependencies>
 
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-shade-plugin</artifactId>
-                <configuration>
-                    <artifactSet>
-                        <includes>
-                            <include>com.ericsson.bss.cassandra.ecaudit:*</include>
-                            <include>net.openhft:*</include>
-                            <include>net.java.dev.jna:*</include>
-                            <include>commons-cli:commons-cli</include>
-                            <include>org.slf4j:*</include>
-                            <include>org.yaml:snakeyaml</include>
-                        </includes>
-                    </artifactSet>
-                    <transformers>
-                        <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                            <mainClass>com.ericsson.bss.cassandra.ecaudit.eclog.EcLog</mainClass>
-                        </transformer>
-                    </transformers>
-                </configuration>
-                <executions>
-                    <execution>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>shade</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-        </plugins>
-    </build>
 </project>

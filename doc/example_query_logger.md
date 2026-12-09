@@ -68,7 +68,7 @@ time_format: "yyyy-MM-dd HH:mm:ss z"
 Here's an example on how that could look.
 
 ```
-# java -jar eclog.jar -t 6 /var/lib/cassandra/audit/
+# java -cp "eclog.jar:<dependency-jars>/*" com.ericsson.bss.cassandra.ecaudit.eclog.EcLog -t 6 /var/lib/cassandra/audit/
 2020-04-01 12:42:02 CEST||ATTEMPT|INSERT INTO country.by_code (code, name, iso) VALUES ( 46, 'Sweden', 'SE');
 2020-04-01 12:42:10 CEST||ATTEMPT|INSERT INTO country.by_code (code, name, iso) VALUES ( 47, 'Norway', 'NO');
 2020-04-01 12:42:18 CEST||ATTEMPT|INSERT INTO country.by_code (code, name, iso) VALUES ( 48, 'Poland', 'PL');

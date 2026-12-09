@@ -44,8 +44,11 @@ logger_backend:
 The binary Chronicle log files can be viewed with the provided ```eclog``` tool.
 
 ```bash
-$ java -jar eclog.jar <log-dir>
+$ java -cp "eclog.jar:<dependency-jars>/*" com.ericsson.bss.cassandra.ecaudit.eclog.EcLog <log-dir>
 ```
+
+The ```eclog``` jar is not a self-contained "fat" jar; its dependencies must be on the classpath.
+The dependency jars can be fetched with ```mvn dependency:copy-dependencies``` for the ```eclog``` artifact.
 
 The default output looks like this:
 ```
