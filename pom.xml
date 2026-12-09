@@ -315,6 +315,19 @@ limitations under the License.
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-javadoc-plugin</artifactId>
                     <version>${org.apache.maven.plugins.maven-javadoc-plugin.version}</version>
+                    <configuration>
+                        <!-- Keep the javadoc artifacts small: drop search (bundles jQuery), indexes, tree, help, etc. -->
+                        <noindex>true</noindex>
+                        <notree>true</notree>
+                        <nohelp>true</nohelp>
+                        <nodeprecatedlist>true</nodeprecatedlist>
+                        <nosince>true</nosince>
+                        <use>false</use>
+                        <show>public</show>
+                        <detectJavaApiLink>false</detectJavaApiLink>
+                        <detectLinks>false</detectLinks>
+                        <detectOfflineLinks>false</detectOfflineLinks>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>

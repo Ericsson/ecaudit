@@ -63,6 +63,14 @@
                     <excludeArtifacts>test-utils_${artifact.flavor.version}</excludeArtifacts>
                  </configuration>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <!-- Not published to Maven Central, so no javadoc is needed -->
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>
