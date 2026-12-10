@@ -16,7 +16,6 @@
 package com.ericsson.bss.cassandra.ecaudit.facade;
 
 import java.lang.reflect.Field;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.Before;
@@ -28,10 +27,8 @@ import com.ericsson.bss.cassandra.ecaudit.common.record.Status;
 import com.ericsson.bss.cassandra.ecaudit.entry.AuditEntry;
 import com.ericsson.bss.cassandra.ecaudit.filter.AuditFilter;
 import com.ericsson.bss.cassandra.ecaudit.logger.AuditLogger;
-import com.ericsson.bss.cassandra.ecaudit.metrics.AuditMetrics;
 import com.ericsson.bss.cassandra.ecaudit.obfuscator.AuditObfuscator;
 import org.apache.cassandra.db.ConsistencyLevel;
-import org.apache.cassandra.exceptions.CassandraException;
 import org.apache.cassandra.exceptions.ReadTimeoutException;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
@@ -62,20 +59,14 @@ public class TestDefaultAuditor
     private AuditObfuscator mockObfuscator;
 
     @Mock
-    private AuditMetrics mockAuditMetrics;
-
-    @Mock
     private LogTimingStrategy mockLogTimingStrategy;
-
-    @Captor
-    private ArgumentCaptor<Long> timingCaptor;
 
     private DefaultAuditor auditor;
 
     @Before
     public void before()
     {
-        auditor = new DefaultAuditor(mockLogger, mockFilter, mockObfuscator, mockAuditMetrics, mockLogTimingStrategy);
+        auditor = new DefaultAuditor(mockLogger, mockFilter, mockObfuscator, mockLogTimingStrategy);
     }
 
     @After
@@ -98,15 +89,10 @@ public class TestDefaultAuditor
         AuditEntry logEntry = AuditEntry.newBuilder().build();
         when(mockFilter.isWhitelisted(logEntry)).thenReturn(true);
 
-        long timeTaken = timedOperation(() -> auditor.audit(logEntry));
+        auditor.audit(logEntry);
 
         verify(mockFilter).isWhitelisted(logEntry);
-        verify(mockAuditMetrics).filterAuditRequest(timingCaptor.capture(), eq(TimeUnit.NANOSECONDS));
-        verifyNoMoreInteractions(mockAuditMetrics);
         verifyNoInteractions(mockLogger, mockObfuscator);
-
-        long timeMeasured = timingCaptor.getValue();
-        assertThat(timeMeasured).isLessThanOrEqualTo(timeTaken);
     }
 
     @Test
@@ -116,15 +102,10 @@ public class TestDefaultAuditor
         when(mockFilter.isWhitelisted(logEntry)).thenThrow(new ReadTimeoutException(ConsistencyLevel.QUORUM, 1, 1, false));
         when(mockObfuscator.obfuscate(logEntry)).thenReturn(logEntry);
         
-        long timeTaken = timedOperation(() -> auditor.audit(logEntry));
+        auditor.audit(logEntry);
 
         verify(mockObfuscator).obfuscate(logEntry);
         verify(mockLogger).log(logEntry);
-        verify(mockAuditMetrics).filterAuditRequest(timingCaptor.capture(), eq(TimeUnit.NANOSECONDS));
-        verify(mockAuditMetrics).logAuditRequest(timingCaptor.capture(), eq(TimeUnit.NANOSECONDS));
-        
-        long timeMeasured = timingCaptor.getAllValues().stream().mapToLong(l -> l).sum();
-        assertThat(timeMeasured).isLessThanOrEqualTo(timeTaken);
     }
 
     @Test
@@ -134,16 +115,11 @@ public class TestDefaultAuditor
         when(mockFilter.isWhitelisted(logEntry)).thenReturn(false);
         when(mockObfuscator.obfuscate(logEntry)).thenReturn(logEntry);
 
-        long timeTaken = timedOperation(() -> auditor.audit(logEntry));
+        auditor.audit(logEntry);
 
         verify(mockFilter).isWhitelisted(logEntry);
         verify(mockObfuscator).obfuscate(logEntry);
         verify(mockLogger).log(logEntry);
-        verify(mockAuditMetrics).filterAuditRequest(timingCaptor.capture(), eq(TimeUnit.NANOSECONDS));
-        verify(mockAuditMetrics).logAuditRequest(timingCaptor.capture(), eq(TimeUnit.NANOSECONDS));
-
-        long timeMeasured = timingCaptor.getAllValues().stream().mapToLong(l -> l).sum();
-        assertThat(timeMeasured).isLessThanOrEqualTo(timeTaken);
     }
 
     @Test
@@ -198,7 +174,7 @@ public class TestDefaultAuditor
         // Then
         verify(mockLogger).log(logEntry);
         verify(secondLogger).log(logEntry);
-        reset(mockFilter, mockObfuscator, mockAuditMetrics);
+        reset(mockFilter, mockObfuscator);
     }
 
     @Test
@@ -215,28 +191,7 @@ public class TestDefaultAuditor
         // Then
         verify(mockLogger).log(logEntry);
         verifyNoInteractions(secondLogger);
-        reset(mockFilter, mockObfuscator, mockAuditMetrics);
-    }
-
-    private long timedOperation(Runnable runnable)
-    {
-        return timedOperation(runnable, null);
-    }
-
-    private long timedOperation(Runnable runnable, Class<? extends Exception> expectedExceptionClass)
-    {
-        long start = System.nanoTime();
-
-        if (expectedExceptionClass != null)
-        {
-            assertThatExceptionOfType(expectedExceptionClass).isThrownBy(runnable::run);
-        }
-        else
-        {
-            runnable.run();
-        }
-
-        return System.nanoTime() - start;
+        reset(mockFilter, mockObfuscator);
     }
 
     public static LogTimingStrategy getLogTimingStrategy(Auditor auditor) throws Exception
