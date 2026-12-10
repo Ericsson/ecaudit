@@ -53,7 +53,7 @@
 
         <failsafe.extra.argLine></failsafe.extra.argLine>
 
-        <cassandra.version>6.0-alpha3-SNAPSHOT</cassandra.version>
+        <cassandra.version>6.0-alpha2</cassandra.version>
         <artifact.flavor.version>c6.0</artifact.flavor.version>
 
         <pmd-config-url>pmd-rules.xml</pmd-config-url>
