@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+* Audit `COMMENT ON` and `SECURITY LABEL ON` statements as `ALTER` on the affected keyspace or table (only flavor ecaudit_c6.0) - #483
+
 ## Version 3.1.6
 
 * The `eclog` artifact is no longer a shaded (fat) jar, its dependencies must be provided on the classpath - see [UPGRADING.md](UPGRADING.md)
