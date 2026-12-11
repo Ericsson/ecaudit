@@ -61,6 +61,7 @@ import org.apache.cassandra.cql3.statements.schema.CommentOnKeyspaceStatement;
 import org.apache.cassandra.cql3.statements.schema.CommentOnTableStatement;
 import org.apache.cassandra.cql3.statements.schema.CommentOnUserTypeFieldStatement;
 import org.apache.cassandra.cql3.statements.schema.CommentOnUserTypeStatement;
+import org.apache.cassandra.cql3.statements.schema.CopyTableStatement;
 import org.apache.cassandra.cql3.statements.schema.CreateAggregateStatement;
 import org.apache.cassandra.cql3.statements.schema.CreateFunctionStatement;
 import org.apache.cassandra.cql3.statements.schema.CreateIndexStatement;
@@ -93,6 +94,7 @@ public class AuditEntryBuilderFactory
     private static final String NAME = "name";
     private static final String TABLE_NAME = "tableName";
     private static final String TYPE_NAME = "typeName";
+    private static final String NEW_NAME = "newName";
 
     private static final Logger LOG = LoggerFactory.getLogger(AuditEntryBuilderFactory.class);
 
@@ -112,6 +114,8 @@ public class AuditEntryBuilderFactory
                                                                            Permission.MODIFY);
     private static final Set<Permission> EXECUTE_PERMISSIONS = ImmutableSet.of(Permission.EXECUTE);
     private static final Set<Permission> CREATE_PERMISSIONS = ImmutableSet.of(Permission.CREATE);
+    private static final Set<Permission> COPY_TABLE_PERMISSIONS = ImmutableSet.of(Permission.CREATE,
+                                                                                  Permission.SELECT);
     private static final Set<Permission> ALTER_PERMISSIONS = ImmutableSet.of(Permission.ALTER);
     private static final Set<Permission> DROP_PERMISSIONS = ImmutableSet.of(Permission.DROP);
     private static final Set<Permission> DESCRIBE_PERMISSIONS = ImmutableSet.of(Permission.DESCRIBE);
@@ -466,6 +470,7 @@ public class AuditEntryBuilderFactory
                 || statement instanceof DropIndexStatement
                 || statement instanceof CreateTriggerStatement
                 || statement instanceof DropTriggerStatement
+                || statement instanceof CopyTableStatement
                 || statement instanceof SchemaDescriptionStatement;
     }
 
@@ -491,6 +496,7 @@ public class AuditEntryBuilderFactory
                 || parsedStatement instanceof DropIndexStatement.Raw
                 || parsedStatement instanceof CreateTriggerStatement.Raw
                 || parsedStatement instanceof DropTriggerStatement.Raw
+                || parsedStatement instanceof CopyTableStatement.Raw
                 || isSchemaDescriptionStatement(parsedStatement);
     }
 
@@ -583,6 +589,11 @@ public class AuditEntryBuilderFactory
         if (statement instanceof DropTriggerStatement)
         {
             return createDropTriggerEntryBuilder((DropTriggerStatement) statement);
+        }
+
+        if (statement instanceof CopyTableStatement)
+        {
+            return createCopyTableEntryBuilder((CopyTableStatement) statement);
         }
 
         if (statement instanceof SchemaDescriptionStatement)
@@ -683,6 +694,11 @@ public class AuditEntryBuilderFactory
         if (parsedStatement instanceof DropTriggerStatement.Raw)
         {
             return createDropTriggerEntryBuilder((DropTriggerStatement.Raw) parsedStatement);
+        }
+
+        if (parsedStatement instanceof CopyTableStatement.Raw)
+        {
+            return createCopyTableEntryBuilder((CopyTableStatement.Raw) parsedStatement);
         }
 
         if (isSchemaDescriptionStatement(parsedStatement))
@@ -1055,6 +1071,29 @@ public class AuditEntryBuilderFactory
         return AuditEntry.newBuilder()
                          .permissions(USE_PERMISSIONS)
                          .resource(DataResource.table(name.getKeyspace(), name.getName()));
+    }
+
+    /**
+     * Covers the Cassandra 6 statement {@code CREATE TABLE <target> LIKE <source>}.
+     * <p>
+     * Cassandra requires CREATE on all tables in the target keyspace and SELECT on the source table.
+     * An audit entry has a single resource, so it is the target table, with both permissions assigned.
+     * A role must therefore have both CREATE and SELECT whitelisted on the target to have the statement excluded
+     * from the audit log.
+     */
+    private Builder createCopyTableEntryBuilder(CopyTableStatement statement)
+    {
+        return AuditEntry.newBuilder()
+                         .permissions(COPY_TABLE_PERMISSIONS)
+                         .resource(DataResource.table(statement.getAuditLogContext().keyspace, statement.getAuditLogContext().scope));
+    }
+
+    private Builder createCopyTableEntryBuilder(CopyTableStatement.Raw statement)
+    {
+        QualifiedName targetName = readRawField(statement, NEW_NAME, QualifiedName.class);
+        return AuditEntry.newBuilder()
+                         .permissions(COPY_TABLE_PERMISSIONS)
+                         .resource(DataResource.table(targetName.getKeyspace(), targetName.getName()));
     }
 
     /**
