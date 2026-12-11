@@ -166,6 +166,63 @@ public class ITDataAudit
         ccf.thenAuditLogContainsFailedEntriesForUser(statement, basicUsername);
     }
 
+    private static final String CREATE_TABLE_LIKE = "CREATE TABLE IF NOT EXISTS dataks.tbl_copy LIKE dataks.tbl";
+
+    @Test
+    public void createTableLikeIsLogged()
+    {
+        ccf.givenKeyspace("dataks");
+        ccf.givenTable("dataks.tbl");
+
+        testSession.execute(CREATE_TABLE_LIKE);
+        ccf.thenAuditLogContainEntryForUser(CREATE_TABLE_LIKE, testUsername);
+    }
+
+    @Test
+    public void createTableLikeIsWhitelistedWhenCreateAndSelectAreWhitelisted()
+    {
+        ccf.givenKeyspace("dataks");
+        ccf.givenTable("dataks.tbl");
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "create", "data/dataks");
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks");
+        testSession.execute(CREATE_TABLE_LIKE);
+        ccf.thenAuditLogContainNothingForUser();
+    }
+
+    @Test
+    public void createTableLikeIsLoggedWhenOnlyCreateIsWhitelisted()
+    {
+        ccf.givenKeyspace("dataks");
+        ccf.givenTable("dataks.tbl");
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "create", "data/dataks");
+        testSession.execute(CREATE_TABLE_LIKE);
+        ccf.thenAuditLogContainEntryForUser(CREATE_TABLE_LIKE, testUsername);
+    }
+
+    @Test
+    public void createTableLikeIsLoggedWhenOnlySelectIsWhitelisted()
+    {
+        ccf.givenKeyspace("dataks");
+        ccf.givenTable("dataks.tbl");
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks");
+        testSession.execute(CREATE_TABLE_LIKE);
+        ccf.thenAuditLogContainEntryForUser(CREATE_TABLE_LIKE, testUsername);
+    }
+
+    @Test
+    public void createTableLikeIsLoggedWhenUnauthorized()
+    {
+        ccf.givenKeyspace("dataks");
+        ccf.givenTable("dataks.tbl");
+
+        assertThatExceptionOfType(UnauthorizedException.class)
+            .isThrownBy(() -> basicSession.execute(CREATE_TABLE_LIKE));
+        ccf.thenAuditLogContainsFailedEntriesForUser(CREATE_TABLE_LIKE, basicUsername);
+    }
+
     private void givenIndex(String table, String index)
     {
         ccf.givenStatementExecutedAsSuperuserWithoutAudit("CREATE INDEX IF NOT EXISTS " + index + " ON " + table + " (value)");
