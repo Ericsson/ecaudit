@@ -48,8 +48,11 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>11</maven.compiler.source>
-        <maven.compiler.target>11</maven.compiler.target>
+        <!-- The single Java version to build for, override with -Dmaven.compiler.release=17.
+             source/target follow it, they are still read by other plugins (e.g. PMD targetJdk). -->
+        <maven.compiler.release>11</maven.compiler.release>
+        <maven.compiler.source>${maven.compiler.release}</maven.compiler.source>
+        <maven.compiler.target>${maven.compiler.release}</maven.compiler.target>
 
         <cassandra.version>5.0.9</cassandra.version>
         <artifact.flavor.version>c5.0</artifact.flavor.version>
@@ -95,6 +98,13 @@
                 <artifactId>cassandra-all</artifactId>
                 <version>${cassandra.version}</version>
                 <scope>provided</scope>
+                <exclusions>
+                    <!-- Profiling parsers with invalid POMs (unresolvable systemPath), not needed by ecaudit -->
+                    <exclusion>
+                        <groupId>org.perfkit.sjk.parsers</groupId>
+                        <artifactId>*</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
 
             <dependency>
@@ -180,8 +190,8 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${org.apache.maven.plugins.maven-compiler-plugin.version}</version>
                     <configuration>
-                        <source>${maven.compiler.source}</source>
-                        <target>${maven.compiler.target}</target>
+                        <!-- release (not source/target) also restricts the API to the targeted Java version -->
+                        <release>${maven.compiler.release}</release>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -263,7 +273,9 @@
                     <artifactId>license-maven-plugin</artifactId>
                     <version>${com.mycila.license-maven-plugin.version}</version>
                     <configuration>
-                        <inlineHeader><![CDATA[
+                        <licenseSets>
+                            <licenseSet>
+                                <inlineHeader><![CDATA[
 Copyright YEAR Telefonaktiebolaget LM Ericsson
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -278,37 +290,39 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ]]>
-                        </inlineHeader>
-                        <headerSections>
-                            <headerSection>
-                                <key>YEAR</key>
-                                <defaultValue>2019</defaultValue>
-                                <ensureMatch>[0-9-]+</ensureMatch>
-                            </headerSection>
-                        </headerSections>
+                                </inlineHeader>
+                                <headerSections>
+                                    <headerSection>
+                                        <key>YEAR</key>
+                                        <defaultValue>2019</defaultValue>
+                                        <ensureMatch>[0-9-]+</ensureMatch>
+                                    </headerSection>
+                                </headerSections>
+                                <excludes>
+                                    <exclude>osv-scanner.toml</exclude>
+                                    <exclude>CODEOWNERS</exclude>
+                                    <exclude>LICENSE</exclude>
+                                    <exclude>NOTICE</exclude>
+                                    <exclude>.github/**</exclude>
+                                    <exclude>doc/ecaudit-performance.html</exclude>
+                                    <exclude>src/main/java/com/ericsson/bss/cassandra/ecaudit/auth/cache/**.java</exclude>
+                                    <exclude>src/test/resources/cassandra.yaml</exclude>
+                                    <exclude>src/test/resources/cassandra-rackdc.properties</exclude>
+                                    <exclude>src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker</exclude>
+                                    <exclude>**/pom.xml.tag</exclude>
+                                    <exclude>**/pom.xml.releaseBackup</exclude>
+                                    <exclude>release.properties</exclude>
+                                    <exclude>**/*.cq4</exclude>
+                                    <exclude>**/directory-listing.cq4t</exclude>
+                                    <exclude>${pmd-config-url}</exclude>
+                                </excludes>
+                            </licenseSet>
+                        </licenseSets>
                         <mapping>
                             <java>SLASHSTAR_STYLE</java>
                         </mapping>
                         <strictCheck>true</strictCheck>
                         <failIfUnknown>true</failIfUnknown>
-                        <excludes>
-                            <exclude>osv-scanner.toml</exclude>
-                            <exclude>CODEOWNERS</exclude>
-                            <exclude>LICENSE</exclude>
-                            <exclude>NOTICE</exclude>
-                            <exclude>.github/**</exclude>
-                            <exclude>doc/ecaudit-performance.html</exclude>
-                            <exclude>src/main/java/com/ericsson/bss/cassandra/ecaudit/auth/cache/**.java</exclude>
-                            <exclude>src/test/resources/cassandra.yaml</exclude>
-                            <exclude>src/test/resources/cassandra-rackdc.properties</exclude>
-                            <exclude>src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker</exclude>
-                            <exclude>**/pom.xml.tag</exclude>
-                            <exclude>**/pom.xml.releaseBackup</exclude>
-                            <exclude>release.properties</exclude>
-                            <exclude>**/*.cq4</exclude>
-                            <exclude>**/directory-listing.cq4t</exclude>
-                            <exclude>${pmd-config-url}</exclude>
-                        </excludes>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -327,6 +341,8 @@ limitations under the License.
                         <detectJavaApiLink>false</detectJavaApiLink>
                         <detectLinks>false</detectLinks>
                         <detectOfflineLinks>false</detectOfflineLinks>
+                        <!-- Report broken javadoc, but not members that have no javadoc at all ("no comment") -->
+                        <doclint>all,-missing</doclint>
                     </configuration>
                 </plugin>
                 <plugin>

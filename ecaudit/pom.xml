@@ -115,6 +115,15 @@
                             <include>net.java.dev.jna:jna-platform</include>
                         </includes>
                     </artifactSet>
+                    <filters>
+                        <!-- The uber jar keeps only the ecaudit manifest -->
+                        <filter>
+                            <artifact>com.ericsson.bss.cassandra.ecaudit:common*</artifact>
+                            <excludes>
+                                <exclude>META-INF/MANIFEST.MF</exclude>
+                            </excludes>
+                        </filter>
+                    </filters>
                 </configuration>
             </plugin>
         </plugins>

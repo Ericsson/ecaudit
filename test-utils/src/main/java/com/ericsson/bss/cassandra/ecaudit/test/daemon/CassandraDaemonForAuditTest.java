@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.Random;
+import java.util.concurrent.ExecutionException;
 
 import com.datastax.oss.driver.api.core.config.DefaultDriverOption;
 import com.datastax.oss.driver.api.core.config.DriverConfigLoader;
@@ -37,6 +38,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.apache.cassandra.config.DatabaseDescriptor;
 import org.apache.cassandra.service.CassandraDaemon;
+import org.apache.cassandra.service.StorageService;
 
 /**
  * Singleton for creating a Cassandra Daemon for Test.
@@ -139,6 +141,10 @@ public class CassandraDaemonForAuditTest // NOSONAR
         {
             cassandraDaemon.deactivate();
 
+            // Cassandra's own shutdown hook drains the node (flushing memtables) concurrently with this hook.
+            // drain() is synchronized, so calling it here waits for that to finish before the files are deleted.
+            drainNode();
+
             Thread.sleep(1000);
 
             if (tempDir != null && tempDir.exists())
@@ -152,6 +158,22 @@ public class CassandraDaemonForAuditTest // NOSONAR
                     LOG.error("Failed to delete temp files", e);
                 }
             }
+        }
+        catch (InterruptedException e)
+        {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void drainNode()
+    {
+        try
+        {
+            StorageService.instance.drain();
+        }
+        catch (IOException | ExecutionException e)
+        {
+            LOG.warn("Failed to drain node before deleting temp files", e);
         }
         catch (InterruptedException e)
         {

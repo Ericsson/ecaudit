@@ -11,3 +11,4 @@ dependency-reduced-pom.xml
 .project/
 .settings/
 target/
+ci-artifacts/
