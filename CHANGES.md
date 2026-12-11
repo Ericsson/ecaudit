@@ -4,6 +4,7 @@
 
 * Audit `COMMENT ON` and `SECURITY LABEL ON` statements as `ALTER` on the affected keyspace or table (only flavor ecaudit_c6.0) - #483
 * Audit `CREATE TABLE ... LIKE` as `CREATE` and `SELECT` on the target table; both permissions must be whitelisted to exclude the statement (only flavor ecaudit_c6.0) - #484
+* Audit `LIST SUPERUSERS` as `DESCRIBE` on all roles (only flavor ecaudit_c6.0) - #485
 
 ## Version 3.1.6
 
