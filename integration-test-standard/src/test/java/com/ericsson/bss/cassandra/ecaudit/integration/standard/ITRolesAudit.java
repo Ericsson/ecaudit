@@ -88,6 +88,7 @@ public class ITRolesAudit
             new Object[]{ "GRANT " + ROLE + " TO " + USER, "authorize", "roles/" + ROLE },
             new Object[]{ "REVOKE " + ROLE + " FROM " + USER, "authorize", "roles/" + ROLE},
             new Object[]{ "LIST ROLES OF " + USER, "describe", "roles" },
+            new Object[]{ "LIST SUPERUSERS", "describe", "roles" },
             new Object[]{ "DROP ROLE " + USER, "drop", "roles/" + USER },
         };
     }

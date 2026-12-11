@@ -31,6 +31,7 @@ import com.ericsson.bss.cassandra.ecaudit.facade.CassandraAuditException;
 
 import org.apache.cassandra.auth.DataResource;
 import org.apache.cassandra.auth.Permission;
+import org.apache.cassandra.auth.RoleResource;
 import org.apache.cassandra.cql3.CQLStatement;
 import org.apache.cassandra.cql3.CQLStatement.Raw;
 import org.apache.cassandra.cql3.QualifiedName;
@@ -45,6 +46,7 @@ import org.apache.cassandra.cql3.statements.DescribeStatement;
 import org.apache.cassandra.cql3.statements.DropRoleStatement;
 import org.apache.cassandra.cql3.statements.ListPermissionsStatement;
 import org.apache.cassandra.cql3.statements.ListRolesStatement;
+import org.apache.cassandra.cql3.statements.ListSuperUsersStatement;
 import org.apache.cassandra.cql3.statements.ModificationStatement;
 import org.apache.cassandra.cql3.statements.PermissionsManagementStatement;
 import org.apache.cassandra.cql3.statements.QualifiedStatement;
@@ -414,6 +416,10 @@ public class AuditEntryBuilderFactory
         {
             return createListRolesEntryBuilder((ListRolesStatement) statement);
         }
+        if (statement instanceof ListSuperUsersStatement)
+        {
+            return createListSuperUsersEntryBuilder();
+        }
         if (statement instanceof ListPermissionsStatement)
         {
             return createListPermissionsEntryBuilder((ListPermissionsStatement) statement);
@@ -432,6 +438,16 @@ public class AuditEntryBuilderFactory
         return AuditEntry.newBuilder()
                          .permissions(DESCRIBE_PERMISSIONS)
                          .resource(statementResourceAdapter.resolveGranteeResource(statement));
+    }
+
+    /**
+     * Covers the Cassandra 6 statement {@code LIST SUPERUSERS}, which requires DESCRIBE on all roles.
+     */
+    private Builder createListSuperUsersEntryBuilder()
+    {
+        return AuditEntry.newBuilder()
+                         .permissions(DESCRIBE_PERMISSIONS)
+                         .resource(RoleResource.root());
     }
 
     private Builder createListPermissionsEntryBuilder(ListPermissionsStatement statement)
