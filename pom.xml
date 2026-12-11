@@ -48,8 +48,11 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>11</maven.compiler.source>
-        <maven.compiler.target>11</maven.compiler.target>
+        <!-- The single Java version to build for, override with -Dmaven.compiler.release=17.
+             source/target follow it, they are still read by other plugins (e.g. PMD targetJdk). -->
+        <maven.compiler.release>11</maven.compiler.release>
+        <maven.compiler.source>${maven.compiler.release}</maven.compiler.source>
+        <maven.compiler.target>${maven.compiler.release}</maven.compiler.target>
 
         <cassandra.version>5.0.9</cassandra.version>
         <artifact.flavor.version>c5.0</artifact.flavor.version>
@@ -187,9 +190,8 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${org.apache.maven.plugins.maven-compiler-plugin.version}</version>
                     <configuration>
-                        <!-- release (not source/target) also restricts the API to the targeted Java version.
-                             Overriding maven.compiler.target on the command line still selects the release. -->
-                        <release>${maven.compiler.target}</release>
+                        <!-- release (not source/target) also restricts the API to the targeted Java version -->
+                        <release>${maven.compiler.release}</release>
                     </configuration>
                 </plugin>
                 <plugin>

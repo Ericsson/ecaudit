@@ -55,11 +55,11 @@ declare -A SUITE_NAME SUITE_MATRIX SUITE_JAVA SUITE_ARGS
 
 add_suite() { SUITE_NAME["$1"]="$2"; SUITE_MATRIX["$1"]="$3"; SUITE_JAVA["$1"]="$4"; SUITE_ARGS["$1"]="$5"; }
 
-add_suite code-analysis "Code analysis"                        yes ""   "install pmd:check pmd:cpd-check license:check javadoc:jar -DskipTests=true -DskipITs=true"
+add_suite code-analysis "Code analysis"                        yes ""   "verify pmd:check pmd:cpd-check license:check javadoc:jar -DskipTests=true -DskipITs=true"
 add_suite unit          "Unit tests"                           yes ""   "test jacoco:report"
-add_suite unit-target17 "Java 17 target 17 unit test"          no  17   "test jacoco:report -Dmaven.compiler.target=17 -Dmaven.compiler.source=17"
+add_suite unit-target17 "Java 17 target 17 unit test"          no  17   "test jacoco:report -Dmaven.compiler.release=17"
 add_suite it            "Integration tests"                    yes ""   "test-compile failsafe:integration-test failsafe:verify"
-add_suite it-target17   "Java 17 target 17 integration tests" no  17   "test-compile failsafe:integration-test failsafe:verify -Dmaven.compiler.target=17 -Dmaven.compiler.source=17"
+add_suite it-target17   "Java 17 target 17 integration tests" no  17   "test-compile failsafe:integration-test failsafe:verify -Dmaven.compiler.release=17"
 
 MATRIX_JAVA=(11 17)
 ONLY_JAVA=""
