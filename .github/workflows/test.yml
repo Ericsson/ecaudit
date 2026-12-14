@@ -26,7 +26,7 @@ jobs:
           key: ${{ runner.os }}-m2-ca-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2-ca-
       - name: Code Analysis
-        run: mvn --batch-mode --activate-profiles github install pmd:check pmd:cpd-check license:check javadoc:jar -DskipTests=true -DskipITs=true
+        run: mvn --batch-mode --activate-profiles github verify pmd:check pmd:cpd-check license:check javadoc:jar -DskipTests=true -DskipITs=true
   unit-tests:
     runs-on: ubuntu-latest
     strategy:
@@ -74,7 +74,7 @@ jobs:
           key: ${{ runner.os }}-m2-ut-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2-ut-
       - name: Unit Tests
-        run: mvn --batch-mode --activate-profiles github test jacoco:report -Dmaven.compiler.target=17 -Dmaven.compiler.source=17
+        run: mvn --batch-mode --activate-profiles github test jacoco:report -Dmaven.compiler.release=17
       - name: Upload test coverage report
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
@@ -122,4 +122,4 @@ jobs:
           key: ${{ runner.os }}-m2-it-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2-it-
       - name: Integration Tests
-        run: mvn --batch-mode --activate-profiles github test-compile failsafe:integration-test failsafe:verify -Dmaven.compiler.target=17 -Dmaven.compiler.source=17
+        run: mvn --batch-mode --activate-profiles github test-compile failsafe:integration-test failsafe:verify -Dmaven.compiler.release=17
