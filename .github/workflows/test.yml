@@ -40,7 +40,7 @@ jobs:
         run: |
           for i in 1 2 3 4 5; do
             mvn --batch-mode --activate-profiles github dependency:go-offline \
-              && mvn --batch-mode --activate-profiles github verify pmd:check pmd:cpd-check license:check javadoc:jar jacoco:report -DskipITs=true -Dtest=TestFieldSelector -Dsurefire.failIfNoSpecifiedTests=false \
+              && mvn --batch-mode --activate-profiles github verify pmd:check pmd:cpd-check license:check javadoc:jar -DskipITs=true -Dtest=TestFieldSelector -Dsurefire.failIfNoSpecifiedTests=false \
               && mvn --batch-mode --activate-profiles github failsafe:help \
               && exit 0
             echo "Attempt $i failed, waiting $((i * 30))s before retrying"
@@ -96,14 +96,7 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2-
       - name: Unit Tests
-        run: mvn --batch-mode --activate-profiles github test jacoco:report
-      - name: Upload test coverage report
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          files: ./ecaudit/target/site/jacoco/jacoco.xml,./common/target/site/jacoco/jacoco.xml,./eclog/target/site/jacoco/jacoco.xml
-          flags: unit-tests
-          fail_ci_if_error: false
-          verbose: true
+        run: mvn --batch-mode --activate-profiles github test
   unit-tests-java-target:
     needs: warm-maven-cache
     runs-on: ubuntu-latest
@@ -124,14 +117,7 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2-
       - name: Unit Tests
-        run: mvn --batch-mode --activate-profiles github test jacoco:report -Dmaven.compiler.release=17
-      - name: Upload test coverage report
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          files: ./ecaudit/target/site/jacoco/jacoco.xml,./common/target/site/jacoco/jacoco.xml,./eclog/target/site/jacoco/jacoco.xml
-          flags: unit-tests
-          fail_ci_if_error: false
-          verbose: true
+        run: mvn --batch-mode --activate-profiles github test -Dmaven.compiler.release=17
   integration-tests:
     needs: warm-maven-cache
     runs-on: ubuntu-latest
