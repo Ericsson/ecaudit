@@ -69,6 +69,11 @@
             <groupId>pl.pragmatists</groupId>
             <artifactId>JUnitParams</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.awaitility</groupId>
+            <artifactId>awaitility</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -81,7 +86,6 @@
                     <forkCount>2</forkCount>
                     <reuseForks>true</reuseForks>
                     <argLine>
-                        ${argLine}
                         ${failsafe.extra.argLine}
                         -Djdk.attach.allowAttachSelf=true
                         --add-exports java.base/java.lang.ref=ALL-UNNAMED

@@ -87,7 +87,6 @@
         <org.apache.maven.plugins.maven-source-plugin.version>3.4.0</org.apache.maven.plugins.maven-source-plugin.version>
         <org.apache.maven.plugins.maven-javadoc-plugin.version>3.12.0</org.apache.maven.plugins.maven-javadoc-plugin.version>
         <org.apache.maven.plugins.maven-gpg-plugin.version>3.2.8</org.apache.maven.plugins.maven-gpg-plugin.version>
-        <org.jacoco.jacoco-maven-plugin.version>0.8.16</org.jacoco.jacoco-maven-plugin.version>
         <org.pitest.pitest-maven.version>1.30.2</org.pitest.pitest-maven.version>
         <org.apache.maven.plugins-maven-pmd-plugin.version>3.28.0</org.apache.maven.plugins-maven-pmd-plugin.version>
         <org.sonatype.central-central-publishing-maven-plugin>0.12.0</org.sonatype.central-central-publishing-maven-plugin>
@@ -210,7 +209,6 @@
                     </executions>
                     <configuration>
                         <argLine>
-                            ${argLine}
                             -Djdk.attach.allowAttachSelf=true
                             --add-exports java.base/java.lang.ref=ALL-UNNAMED
                             --add-exports java.base/jdk.internal.misc=ALL-UNNAMED
@@ -407,19 +405,6 @@ limitations under the License.
                                 </requireMavenVersion>
                             </rules>
                         </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-            <plugin>
-                <groupId>org.jacoco</groupId>
-                <artifactId>jacoco-maven-plugin</artifactId>
-                <version>${org.jacoco.jacoco-maven-plugin.version}</version>
-                <executions>
-                    <execution>
-                        <id>prepare-agent</id>
-                        <goals>
-                            <goal>prepare-agent</goal>
-                        </goals>
                     </execution>
                 </executions>
             </plugin>

@@ -20,11 +20,13 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import org.junit.After;
 import org.junit.AfterClass;
@@ -54,6 +56,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.fail;
+import static org.awaitility.Awaitility.await;
 
 @NotThreadSafe
 @RunWith(MockitoJUnitRunner.class)
@@ -208,15 +211,25 @@ public class ITVerifyChronicleBackend
         verifyAuditSize();
     }
 
-    private void verifyAuditSize() throws IOException
+    private void verifyAuditSize()
     {
-        long actualSize = Files.walk(cdt.getAuditDirectory())
-                               .map(Path::toFile)
-                               .filter(File::isFile)
-                               .mapToLong(File::length)
-                               .sum();
+        // Chronicle creates the file of a new roll cycle before the previous file is released and the oldest
+        // file is deleted. The size may therefore be temporarily above the threshold while the (asynchronous)
+        // writer thread rolls, so poll until the size has settled instead of sampling it once.
+        await().atMost(Duration.ofSeconds(10))
+               .pollInterval(Duration.ofMillis(100))
+               .untilAsserted(() -> assertThat(getAuditDirectorySize()).isCloseTo(300L * 1024 * 1024, Percentage.withPercentage(20)));
+    }
 
-        assertThat(actualSize).isCloseTo(300L * 1024 * 1024, Percentage.withPercentage(20));
+    private long getAuditDirectorySize() throws IOException
+    {
+        try (Stream<Path> paths = Files.walk(cdt.getAuditDirectory()))
+        {
+            return paths.map(Path::toFile)
+                        .filter(File::isFile)
+                        .mapToLong(File::length)
+                        .sum();
+        }
     }
 
     private void thenChronicleLogContainEntryForUser(String operation, String username)

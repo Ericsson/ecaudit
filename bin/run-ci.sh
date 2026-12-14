@@ -38,7 +38,7 @@
 #
 # JDKs are located through JAVA_HOME_<ver>_X64 (the GitHub runner convention),
 # /usr/lib/jvm/java-<ver>-openjdk-*, or ~/.sdkman/candidates/java/<ver>*.
-# The codecov upload step and the codeql workflow are not run locally.
+# The codeql workflow is not run locally.
 #
 # Every suite is run with "clean" first. Each CI job starts from a fresh checkout, and without clean the jar plugin
 # reuses an already shaded jar, so the shade plugin shades it again and warns about hundreds of overlapping classes.
@@ -56,8 +56,8 @@ declare -A SUITE_NAME SUITE_MATRIX SUITE_JAVA SUITE_ARGS
 add_suite() { SUITE_NAME["$1"]="$2"; SUITE_MATRIX["$1"]="$3"; SUITE_JAVA["$1"]="$4"; SUITE_ARGS["$1"]="$5"; }
 
 add_suite code-analysis "Code analysis"                        yes ""   "verify pmd:check pmd:cpd-check license:check javadoc:jar -DskipTests=true -DskipITs=true"
-add_suite unit          "Unit tests"                           yes ""   "test jacoco:report"
-add_suite unit-target17 "Java 17 target 17 unit test"          no  17   "test jacoco:report -Dmaven.compiler.release=17"
+add_suite unit          "Unit tests"                           yes ""   "test"
+add_suite unit-target17 "Java 17 target 17 unit test"          no  17   "test -Dmaven.compiler.release=17"
 add_suite it            "Integration tests"                    yes ""   "test-compile failsafe:integration-test failsafe:verify"
 add_suite it-target17   "Java 17 target 17 integration tests" no  17   "test-compile failsafe:integration-test failsafe:verify -Dmaven.compiler.release=17"
 
