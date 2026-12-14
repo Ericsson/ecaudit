@@ -30,7 +30,9 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2-
       # go-offline resolves dependencies and plugins. The verify run also fetches what is only resolved when
-      # a plugin executes (e.g. the surefire JUnit provider and the pmd/javadoc/license plugin dependencies).
+      # a plugin executes (e.g. the pmd/javadoc/license plugin dependencies). The surefire JUnit provider and its
+      # dynamically added engines (e.g. junit-vintage-engine) are only resolved when tests actually run, so a
+      # single fast unit test is run (-Dtest) instead of the whole suite. Failsafe uses the same provider.
       # failsafe is invoked by prefix in the integration test jobs, so failsafe:help caches the plugin prefix
       # metadata (maven-metadata.xml) that otherwise has to be fetched from Maven Central in every job.
       # Retries wait between attempts, since an immediate retry does not help against rate limiting.
@@ -38,7 +40,7 @@ jobs:
         run: |
           for i in 1 2 3 4 5; do
             mvn --batch-mode --activate-profiles github dependency:go-offline \
-              && mvn --batch-mode --activate-profiles github verify pmd:check pmd:cpd-check license:check javadoc:jar jacoco:report -DskipITs=true \
+              && mvn --batch-mode --activate-profiles github verify pmd:check pmd:cpd-check license:check javadoc:jar jacoco:report -DskipITs=true -Dtest=TestFieldSelector -Dsurefire.failIfNoSpecifiedTests=false \
               && mvn --batch-mode --activate-profiles github failsafe:help \
               && exit 0
             echo "Attempt $i failed, waiting $((i * 30))s before retrying"
