@@ -23,6 +23,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.DefaultConsistencyLevel;
+import com.datastax.oss.driver.api.core.cql.SimpleStatement;
 import com.datastax.oss.driver.api.core.servererrors.UnauthorizedException;
 import junitparams.JUnitParamsRunner;
 import junitparams.Parameters;
@@ -221,6 +223,81 @@ public class ITDataAudit
         assertThatExceptionOfType(UnauthorizedException.class)
             .isThrownBy(() -> basicSession.execute(CREATE_TABLE_LIKE));
         ccf.thenAuditLogContainsFailedEntriesForUser(CREATE_TABLE_LIKE, basicUsername);
+    }
+
+    private static final String TRANSACTION = "BEGIN TRANSACTION SELECT * FROM dataks.accordtbl WHERE key = 1; COMMIT TRANSACTION";
+
+    @Test
+    public void transactionIsLogged()
+    {
+        ccf.givenKeyspace("dataks");
+        ccf.givenAccordTable("dataks.accordtbl");
+
+        testSession.execute(TRANSACTION);
+        ccf.thenAuditLogContainEntryForUser(TRANSACTION, testUsername);
+    }
+
+    @Test
+    public void transactionIsWhitelistedWhenSelectAndModifyAreWhitelisted()
+    {
+        ccf.givenKeyspace("dataks");
+        ccf.givenAccordTable("dataks.accordtbl");
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data");
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "modify", "data");
+        testSession.execute(TRANSACTION);
+        ccf.thenAuditLogContainNothingForUser();
+    }
+
+    @Test
+    public void transactionIsLoggedWhenOnlySelectIsWhitelisted()
+    {
+        ccf.givenKeyspace("dataks");
+        ccf.givenAccordTable("dataks.accordtbl");
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data");
+        testSession.execute(TRANSACTION);
+        ccf.thenAuditLogContainEntryForUser(TRANSACTION, testUsername);
+    }
+
+    @Test
+    public void transactionIsLoggedWhenOnlyModifyIsWhitelisted()
+    {
+        ccf.givenKeyspace("dataks");
+        ccf.givenAccordTable("dataks.accordtbl");
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "modify", "data");
+        testSession.execute(TRANSACTION);
+        ccf.thenAuditLogContainEntryForUser(TRANSACTION, testUsername);
+    }
+
+    @Test
+    public void transactionWritingToSeveralTablesIsLoggedAsOneEntry()
+    {
+        String writingTransaction = "BEGIN TRANSACTION"
+                                    + " LET existing = (SELECT value FROM dataks.accordtbl WHERE key = 1);"
+                                    + " UPDATE dataks.accordtbl2 SET value = 'x' WHERE key = 2;"
+                                    + " COMMIT TRANSACTION";
+        ccf.givenKeyspace("dataks");
+        ccf.givenAccordTable("dataks.accordtbl");
+        ccf.givenAccordTable("dataks.accordtbl2");
+
+        // Accord does not support the driver default LOCAL_ONE when committing writes
+        testSession.execute(SimpleStatement.builder(writingTransaction)
+                                           .setConsistencyLevel(DefaultConsistencyLevel.QUORUM)
+                                           .build());
+        ccf.thenAuditLogContainEntryForUser(writingTransaction, testUsername);
+    }
+
+    @Test
+    public void transactionIsLoggedWhenUnauthorized()
+    {
+        ccf.givenKeyspace("dataks");
+        ccf.givenAccordTable("dataks.accordtbl");
+
+        assertThatExceptionOfType(UnauthorizedException.class)
+            .isThrownBy(() -> basicSession.execute(TRANSACTION));
+        ccf.thenAuditLogContainsFailedEntriesForUser(TRANSACTION, basicUsername);
     }
 
     private void givenIndex(String table, String index)
