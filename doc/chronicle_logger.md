@@ -44,11 +44,27 @@ logger_backend:
 The binary Chronicle log files can be viewed with the provided ```eclog``` tool.
 
 ```bash
-$ java -cp "eclog.jar:<dependency-jars>/*" com.ericsson.bss.cassandra.ecaudit.eclog.EcLog <log-dir>
+$ java -cp "eclog.jar:ecaudit.jar:$CASSANDRA_HOME/lib/*" com.ericsson.bss.cassandra.ecaudit.eclog.EcLog <log-dir>
 ```
 
 The ```eclog``` jar is not a self-contained "fat" jar; its dependencies must be on the classpath.
-The dependency jars can be fetched with ```mvn dependency:copy-dependencies``` for the ```eclog``` artifact.
+Most of them (Chronicle, commons-cli, SnakeYAML and SLF4J) are already provided by the Cassandra ```lib/``` directory.
+The ```ecaudit``` plug-in jar (the same one that is installed in Cassandra) provides the remaining ecAudit classes.
+
+When running with Java 17, Chronicle requires the same JVM options as Cassandra, see ```conf/jvm17-server.options``` in the Cassandra installation:
+
+```bash
+$ java --add-opens java.base/java.lang=ALL-UNNAMED \
+       --add-opens java.base/java.lang.reflect=ALL-UNNAMED \
+       --add-opens java.base/java.nio=ALL-UNNAMED \
+       --add-opens java.base/jdk.internal.misc=ALL-UNNAMED \
+       --add-opens java.base/sun.nio.ch=ALL-UNNAMED \
+       --add-exports java.base/java.lang.ref=ALL-UNNAMED \
+       --add-exports java.base/jdk.internal.misc=ALL-UNNAMED \
+       --add-exports java.base/jdk.internal.ref=ALL-UNNAMED \
+       --add-exports java.base/sun.nio.ch=ALL-UNNAMED \
+       -cp "eclog.jar:ecaudit.jar:$CASSANDRA_HOME/lib/*" com.ericsson.bss.cassandra.ecaudit.eclog.EcLog <log-dir>
+```
 
 The default output looks like this:
 ```
