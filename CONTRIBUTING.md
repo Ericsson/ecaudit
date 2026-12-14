@@ -57,7 +57,7 @@ In general, we're adopting the same code style and project settings as Apache Ca
 
 ## Build & Test
 
-The project is integrated with GitHub Actions and [Codecov](https://app.codecov.io/gh).
+The project is integrated with GitHub Actions.
 This allows you to verify your patch before you create a pull request.
 
 The project is using Maven for build, test and deployment.
