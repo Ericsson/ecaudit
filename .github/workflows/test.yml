@@ -164,3 +164,25 @@ jobs:
           restore-keys: ${{ runner.os }}-m2-
       - name: Integration Tests
         run: mvn --batch-mode --activate-profiles github test-compile failsafe:integration-test failsafe:verify -Dmaven.compiler.release=17
+  all-tests:
+    # The single required status check for branch protection. It passes only if every job above succeeded,
+    # so matrix changes (JDKs) never require editing the branch protection rules.
+    # if: always() makes it run, and report failure, even when a needed job failed or was cancelled. Without it,
+    # this job would be skipped, and a skipped required check counts as passing. This matters most for the warm
+    # job: if it fails, the jobs that need it are skipped, and nothing else would flag the pull request.
+    # Add any new job to "needs" so that it is covered too.
+    name: All tests passed
+    if: always()
+    needs: [warm-maven-cache, code-analysis, unit-tests, unit-tests-java-target, integration-tests, integration-tests-java-target]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check results of all needed jobs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if echo "$NEEDS" | jq -e 'any(.[]; .result != "success")' > /dev/null; then
+            echo "::error::At least one required job did not succeed"
+            exit 1
+          fi
