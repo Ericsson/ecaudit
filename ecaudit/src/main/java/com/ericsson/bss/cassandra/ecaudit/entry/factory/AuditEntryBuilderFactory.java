@@ -52,6 +52,7 @@ import org.apache.cassandra.cql3.statements.PermissionsManagementStatement;
 import org.apache.cassandra.cql3.statements.QualifiedStatement;
 import org.apache.cassandra.cql3.statements.RoleManagementStatement;
 import org.apache.cassandra.cql3.statements.SelectStatement;
+import org.apache.cassandra.cql3.statements.TransactionStatement;
 import org.apache.cassandra.cql3.statements.TruncateStatement;
 import org.apache.cassandra.cql3.statements.UseStatement;
 import org.apache.cassandra.cql3.statements.schema.AlterKeyspaceStatement;
@@ -179,7 +180,7 @@ public class AuditEntryBuilderFactory
      * @return the initialized builder with operation and resource assigned
      */
     @SuppressWarnings("PMD")
-    private Builder createEntryBuilder(Raw parsedStatement)
+    Builder createEntryBuilder(Raw parsedStatement) // Package-private for testing
     {
         if (parsedStatement instanceof SelectStatement.RawStatement)
         {
@@ -212,6 +213,10 @@ public class AuditEntryBuilderFactory
         if (parsedStatement instanceof BatchStatement.Parsed)
         {
             return createBatchEntryBuilder();
+        }
+        if (parsedStatement instanceof TransactionStatement.Parsed)
+        {
+            return createTransactionEntryBuilder();
         }
         if (parsedStatement instanceof DescribeStatement)
         {
@@ -257,6 +262,10 @@ public class AuditEntryBuilderFactory
         {
             return createBatchEntryBuilder();
         }
+        if (statement instanceof TransactionStatement)
+        {
+            return createTransactionEntryBuilder();
+        }
         if (statement instanceof DescribeStatement)
         {
             return createDescribeEntryBuilder((DescribeStatement) statement);
@@ -271,6 +280,19 @@ public class AuditEntryBuilderFactory
         return AuditEntry.newBuilder()
                          .permissions(CAS_PERMISSIONS)
                          .resource(DataResource.root());
+    }
+
+    /**
+     * Covers the Cassandra 6 statement {@code BEGIN TRANSACTION ... COMMIT TRANSACTION} (Accord).
+     * <p>
+     * The tables accessed by the inner statements are not resolved, the transaction is audited as a whole
+     * on the root data resource. Like a batch, it can both read and write, so both SELECT and MODIFY must be
+     * whitelisted to exclude it from the audit log, even if the transaction is read-only.
+     */
+    private Builder createTransactionEntryBuilder()
+    {
+        // Same permissions and resource as a batch. Kept as a separate method to make the intent clear at the call sites.
+        return createBatchEntryBuilder();
     }
 
     public Builder updateBatchEntryBuilder(Builder builder, String operation, ClientState state)

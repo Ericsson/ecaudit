@@ -104,6 +104,22 @@ The ecAudit versions across flavors are feature compatible as far as it makes se
 For instance ecAudit_c3.0 version 2.0.0 and ecAudit_c3.11 2.0.0 have the same plug-in features.
 
 
+## Apache Cassandra 6.0
+
+Cassandra 6.0 introduces new CQL statements which are handled by the ecaudit_c6.0 flavor:
+
+* `COMMENT ON ...` and `SECURITY LABEL ON ...` are audited as ALTER on the keyspace or table.
+  Statements on user defined types and type fields are audited as ALTER on the keyspace.
+* `CREATE TABLE ... LIKE ...` is audited as CREATE and SELECT on the new table.
+* `LIST SUPERUSERS` is audited as DESCRIBE on all roles.
+* `BEGIN TRANSACTION ... COMMIT TRANSACTION` (Accord) is audited as SELECT and MODIFY on the root data resource.
+
+A transaction is written to the audit log as one single record (ATTEMPT followed by SUCCEEDED or FAILED), containing the full transaction text.
+Unlike a batch of prepared statements, no separate records are written for the statements within the transaction.
+Since the tables accessed by the transaction are not resolved, whitelisting must be done on the whole data resource,
+and both SELECT and MODIFY must be whitelisted, see [Role Based Whitelist Management](role_whitelist_management.md).
+
+
 ## Apache Cassandra 4.0
 
 As of [CASSANDRA-12151](https://issues.apache.org/jira/browse/CASSANDRA-12151) native support for audit logs are available in Apache Cassandra 4.0 and later.

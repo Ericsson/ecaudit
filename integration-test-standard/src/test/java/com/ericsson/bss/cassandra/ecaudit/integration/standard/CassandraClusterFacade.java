@@ -51,6 +51,7 @@ public class CassandraClusterFacade
 
     private List<String> createdUsers = new ArrayList<>();
     private List<String> createdKeyspaces = new ArrayList<>();
+    private List<String> createdAccordTables = new ArrayList<>();
 
     @Mock
     private Appender<ILoggingEvent> mockAuditAppender;
@@ -88,6 +89,10 @@ public class CassandraClusterFacade
     {
         verifyNoMoreInteractions(mockAuditAppender);
         getLogger().detachAppender(mockAuditAppender);
+
+        // Cassandra refuses to drop a keyspace that contains Accord tables
+        createdAccordTables.forEach(table -> superSession.execute("DROP TABLE IF EXISTS " + table));
+        createdAccordTables.clear();
     }
 
     private Logger getLogger()
@@ -164,6 +169,12 @@ public class CassandraClusterFacade
     void givenTable(String table)
     {
         superSession.execute("CREATE TABLE IF NOT EXISTS " + table + " (key int PRIMARY KEY, value text)");
+    }
+
+    void givenAccordTable(String table)
+    {
+        superSession.execute("CREATE TABLE IF NOT EXISTS " + table + " (key int PRIMARY KEY, value text) WITH transactional_mode = 'full'");
+        createdAccordTables.add(table);
     }
 
     void givenTableWithList(String table)

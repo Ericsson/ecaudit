@@ -1269,7 +1269,7 @@ enable_drop_compact_storage: false
 
 accord:
 #  # Enables the execution of Accord (multi-key) transactions on this node.
-#  enabled: false
+  enabled: true
 #
 #  # Journal directory for Accord
   journal_directory: ###tmp###/cassandra/accord_journal
