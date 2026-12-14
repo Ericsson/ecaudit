@@ -51,6 +51,7 @@ jobs:
     needs: warm-maven-cache
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         java: [ '11', '17' ]
     name: Java ${{ matrix.java }} code analysis
@@ -75,6 +76,7 @@ jobs:
     needs: warm-maven-cache
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         java: [ '11', '17' ]
     name: Java ${{ matrix.java }} unit test
@@ -134,6 +136,7 @@ jobs:
     needs: warm-maven-cache
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         java: [ '11', '17' ]
     name: Java ${{ matrix.java }} integration tests
