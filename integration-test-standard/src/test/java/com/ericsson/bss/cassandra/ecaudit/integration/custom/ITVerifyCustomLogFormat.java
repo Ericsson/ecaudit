@@ -16,11 +16,15 @@
 package com.ericsson.bss.cassandra.ecaudit.integration.custom;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -160,6 +164,7 @@ public class ITVerifyCustomLogFormat
         session.execute(preparedBatch.bind(1234L, "Pelle", "A", "Kalle"));
 
         session.execute(nonPreparedBatch);
+        Instant after = Instant.now();
 
         // Then
         verify(mockAuditAppender, atLeast(1)).doAppend(loggingEventCaptor.capture());
@@ -174,9 +179,29 @@ public class ITVerifyCustomLogFormat
         assertListContainsPattern(logEntries, TIMESTAMP_REGEX + "-> client=127.0.0.1:[0-9]*, coordinator=127.0.0.1, user=cassandra, status=ATTEMPT, operation='" + Pattern.quote(batch));
         assertListContainsPattern(logEntries, TIMESTAMP_REGEX + "-> client=127.0.0.1:[0-9]*, coordinator=127.0.0.1, user=cassandra, status=ATTEMPT, operation='" + Pattern.quote(nonPreparedBatch));
 
-        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneOffset.UTC);// With second resolution...
-        String expectedTimestampString = dateTimeFormatter.format(now);
-        assertListContainsPattern(logEntries, expectedTimestampString);
+        // The statements below were executed between 'now' and 'after'. The log timestamps have millisecond resolution,
+        // so 'now' is truncated to milliseconds to not end up after an entry logged within the same millisecond.
+        // Comparing against an interval, rather than against the second of 'now', does not depend on where the
+        // second boundary happens to fall while the statements are prepared and executed.
+        Instant from = now.truncatedTo(ChronoUnit.MILLIS);
+        for (String operation : Arrays.asList(insert, update, batch, nonPreparedBatch))
+        {
+            assertTimestampBetween(logEntries, operation, from, after);
+        }
+    }
+
+    private void assertTimestampBetween(List<String> list, String operation, Instant from, Instant to)
+    {
+        Pattern p = Pattern.compile("^(" + TIMESTAMP_REGEX + ")-> .*operation='" + Pattern.quote(operation));
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
+        List<Instant> timestamps = list.stream()
+                                       .map(p::matcher)
+                                       .filter(Matcher::find)
+                                       .map(m -> LocalDateTime.parse(m.group(1), formatter).toInstant(ZoneOffset.UTC))
+                                       .collect(Collectors.toList());
+        assertThat(timestamps).as("Timestamps of entries for operation: %s", operation)
+                              .isNotEmpty()
+                              .allSatisfy(timestamp -> assertThat(timestamp).isBetween(from, to));
     }
 
     private void assertListContainsPattern(List<String> list, String pattern)
