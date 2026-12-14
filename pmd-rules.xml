@@ -40,13 +40,10 @@
     <rule ref="category/java/errorprone.xml">
         <exclude name="AvoidLiteralsInIfCondition" />
         <exclude name="UseLocaleWithCaseConversions" />
-        <exclude name="BeanMembersShouldSerialize" />
-        <exclude name="DataflowAnomalyAnalysis" />
         <exclude name="AvoidFieldNameMatchingMethodName" />
     </rule>
 
     <rule ref="category/java/performance.xml">
-        <exclude name="AvoidUsingShortType" />
         <exclude name="AvoidInstantiatingObjectsInLoops" />
         <exclude name="UseStringBufferForStringAppends" />
         <exclude name="RedundantFieldInitializer" />
@@ -57,7 +54,6 @@
         <exclude name="LocalVariableCouldBeFinal" />
         <exclude name="MethodArgumentCouldBeFinal" />
         <exclude name="CommentDefaultAccessModifier" />
-        <exclude name="DefaultPackage" />
         <exclude name="ShortVariable" />
         <exclude name="LongVariable" />
         <exclude name="AtLeastOneConstructor" />
