@@ -7,10 +7,11 @@ Check out the [change log](CHANGES.md) for a full list of new features and fixes
 ## To version 3.1.6
 
 The `eclog` jar is no longer shaded, so `java -jar eclog.jar` no longer works.
-Run the tool with its dependencies on the classpath instead, see [The eclog tool](doc/chronicle_logger.md#the-eclog-tool):
+Run the tool with the ecAudit plug-in jar and the Cassandra `lib/` directory on the classpath instead,
+see [The eclog tool](doc/chronicle_logger.md#the-eclog-tool):
 
 ```bash
-$ java -cp "eclog.jar:<dependency-jars>/*" com.ericsson.bss.cassandra.ecaudit.eclog.EcLog <log-dir>
+$ java -cp "eclog.jar:ecaudit.jar:$CASSANDRA_HOME/lib/*" com.ericsson.bss.cassandra.ecaudit.eclog.EcLog <log-dir>
 ```
 
 
