@@ -19,14 +19,15 @@ shopt -s extglob
 
 SCRIPT_PATH="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null && pwd )"
 CCM_CONFIG=${CCM_CONFIG_DIR:=~/.ccm}
-JAR_FILE="${SCRIPT_PATH}/../ecaudit/target/ecaudit*.jar"
+# Pick the plug-in jar, not the javadoc or sources jar that may be built next to it
+JAR_FILE=$(ls "${SCRIPT_PATH}"/../ecaudit/target/ecaudit*.jar 2>/dev/null | grep -v -E -e '-(javadoc|sources)\.jar$' | head -n 1)
 
 if [ ! -f ${CCM_CONFIG}/CURRENT ]; then
  echo "Unable to find an active ccm cluster"
  exit 2
 fi
 
-if [ ! -f ${JAR_FILE} ]; then
+if [ ! -f "${JAR_FILE}" ]; then
  echo "No jar file found. Build project and try again."
  exit 3
 fi
@@ -38,7 +39,7 @@ CLUSTER_PATH=${CCM_CONFIG}/${CCM_CLUSTER_NAME}
 
 mkdir -p ${CLUSTER_PATH}/lib
 rm -f ${CLUSTER_PATH}/lib/ecaudit.jar
-ln -s ${JAR_FILE} ${CLUSTER_PATH}/lib/ecaudit.jar
+ln -s "${JAR_FILE}" ${CLUSTER_PATH}/lib/ecaudit.jar
 
 grep -sq ecaudit.jar ${CLUSTER_PATH}/cassandra.in.sh
 if [ $? -ne 0 ]; then
