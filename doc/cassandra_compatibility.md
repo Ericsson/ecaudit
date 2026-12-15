@@ -144,7 +144,8 @@ The most notable being:
   [CASSANDRA-14471](https://issues.apache.org/jira/browse/CASSANDRA-14471) is attempting to close this gap.
 
 * Cassandra 4.0 will create an audit record to indicate when a new statement is prepared.
-  This is not the case in ecAudit.
+  ecAudit only does this if ```suppress_prepare_statements``` is set to ```false``` in the ```audit.yaml```.
+  By default, audit records for prepare statements are suppressed.
 
 * Both Cassandra 4.0 and ecAudit will create separate records for the operations within a batch sometimes (for prepared statements),
   and sometimes not (regular statements).
