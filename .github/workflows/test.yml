@@ -23,12 +23,14 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+      # The key prefix (m2-ci-) must not be a prefix of the keys used by other workflows, such as m2-codeql-. Otherwise
+      # restore-keys can pick another workflow's smaller cache as fallback when pom.xml has changed.
       - name: Cache Maven packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
-          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-          restore-keys: ${{ runner.os }}-m2-
+          key: ${{ runner.os }}-m2-ci-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2-ci-
       # go-offline resolves dependencies and plugins. The verify run also fetches what is only resolved when
       # a plugin executes (e.g. the pmd/javadoc/license plugin dependencies). The surefire JUnit provider and its
       # dynamically added engines (e.g. junit-vintage-engine) are only resolved when tests actually run, so a
@@ -68,8 +70,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
-          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-          restore-keys: ${{ runner.os }}-m2-
+          key: ${{ runner.os }}-m2-ci-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2-ci-
       - name: Code Analysis
         run: mvn --batch-mode --activate-profiles github verify pmd:check pmd:cpd-check license:check javadoc:jar -DskipTests=true -DskipITs=true
   unit-tests:
@@ -93,8 +95,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
-          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-          restore-keys: ${{ runner.os }}-m2-
+          key: ${{ runner.os }}-m2-ci-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2-ci-
       - name: Unit Tests
         run: mvn --batch-mode --activate-profiles github test
   unit-tests-java-target:
@@ -114,8 +116,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
-          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-          restore-keys: ${{ runner.os }}-m2-
+          key: ${{ runner.os }}-m2-ci-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2-ci-
       - name: Unit Tests
         run: mvn --batch-mode --activate-profiles github test -Dmaven.compiler.release=17
   integration-tests:
@@ -139,8 +141,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
-          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-          restore-keys: ${{ runner.os }}-m2-
+          key: ${{ runner.os }}-m2-ci-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2-ci-
       - name: Integration Tests
         run: mvn --batch-mode --activate-profiles github test-compile failsafe:integration-test failsafe:verify
   integration-tests-java-target:
@@ -160,8 +162,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
-          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-          restore-keys: ${{ runner.os }}-m2-
+          key: ${{ runner.os }}-m2-ci-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2-ci-
       - name: Integration Tests
         run: mvn --batch-mode --activate-profiles github test-compile failsafe:integration-test failsafe:verify -Dmaven.compiler.release=17
   all-tests:
