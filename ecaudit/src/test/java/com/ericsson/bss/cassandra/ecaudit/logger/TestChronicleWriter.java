@@ -15,6 +15,10 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.logger;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import com.google.common.util.concurrent.Uninterruptibles;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -31,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -39,6 +44,10 @@ import static org.mockito.Mockito.when;
 @RunWith(MockitoJUnitRunner.StrictStubs.class)
 public class TestChronicleWriter
 {
+    // Upper limit when waiting for the writer thread. The tests wait for observable events rather than for a fixed
+    // time, so this is only reached if something is wrong, and it is large to not fail on a slow or loaded machine.
+    private static final long WAIT_LIMIT_MILLIS = 10_000;
+
     @Mock
     private ChronicleQueue mockChronicleQueue;
 
@@ -69,19 +78,21 @@ public class TestChronicleWriter
     {
         writer.put(marshallable);
 
-        Thread.sleep(50);
+        // Wait until the writer thread has written the document, close() would otherwise interrupt it
+        verify(mockAppender, timeout(WAIT_LIMIT_MILLIS)).writeDocument(eq(marshallable));
         writer.close();
 
-        verify(mockAppender).writeDocument(eq(marshallable));
         verify(mockChronicleQueue).close();
     }
 
     @Test
     public void closeAndPutOne() throws Exception
     {
-        new Thread(writer::close).start();
+        Thread closer = new Thread(writer::close);
+        closer.start();
+        closer.join(WAIT_LIMIT_MILLIS);
+        assertThat(closer.isAlive()).isFalse();
 
-        Thread.sleep(100);
         assertThatIllegalStateException()
         .isThrownBy(() -> writer.put(marshallable));
 
@@ -92,14 +103,19 @@ public class TestChronicleWriter
     public void putOneAndInterruptOnClose() throws Exception
     {
         Thread testThread = Thread.currentThread();
+        CountDownLatch writeStarted = new CountDownLatch(1);
+        CountDownLatch testThreadInterrupted = new CountDownLatch(1);
         doAnswer(invocation -> {
+            writeStarted.countDown();
             try
             {
-                Thread.sleep(100);
+                // Block until close() interrupts the writer thread
+                Thread.sleep(WAIT_LIMIT_MILLIS);
             }
             catch (InterruptedException ignored)
             {
                 testThread.interrupt();
+                testThreadInterrupted.countDown();
                 Thread.sleep(100);
                 Thread.currentThread().interrupt();
             }
@@ -107,16 +123,20 @@ public class TestChronicleWriter
         }).when(mockAppender).writeDocument(any(WriteMarshallable.class));
 
         writer.put(marshallable);
-        Thread.sleep(50);
+        // Make sure the writer thread is busy writing when the writer is closed
+        assertThat(writeStarted.await(WAIT_LIMIT_MILLIS, TimeUnit.MILLISECONDS)).isTrue();
 
         writer.close();
 
+        // On a loaded machine the writer thread may deliver the interrupt after close() has stopped waiting for it.
+        // Wait until it has been delivered (this keeps the interrupt flag set), then read and clear the flag so it
+        // cannot leak into the verifications below or into other tests.
+        assertThat(Uninterruptibles.awaitUninterruptibly(testThreadInterrupted, WAIT_LIMIT_MILLIS, TimeUnit.MILLISECONDS)).isTrue();
+        boolean interrupted = Thread.interrupted();
+
         verify(mockAppender).writeDocument(eq(marshallable));
         verify(mockChronicleQueue).close();
-        assertThat(Thread.currentThread().isInterrupted()).isTrue();
-
-        // Clear interrupt flag
-        Thread.interrupted();
+        assertThat(interrupted).isTrue();
     }
 
     @Test
