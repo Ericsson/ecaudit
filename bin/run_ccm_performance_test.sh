@@ -19,7 +19,8 @@ shopt -s extglob
 
 SCRIPT_PATH="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null && pwd )"
 CCM_CONFIG=${CCM_CONFIG_DIR:=~/.ccm}
-JAR_FILE="${SCRIPT_PATH}/../ecaudit/target/ecaudit*.jar"
+# Pick the plug-in jar, not the javadoc or sources jar that may be built next to it
+JAR_FILE=$(ls "${SCRIPT_PATH}"/../ecaudit/target/ecaudit*.jar 2>/dev/null | grep -v -E -e '-(javadoc|sources)\.jar$' | head -n 1)
 
 if [[ $# -ne 1 ]]; then
  echo "Missing argument - specify version of ccm cluster to create"
@@ -45,7 +46,7 @@ if [[ ! -e ${CCM_CONFIG}/repository/3.11.4/tools/bin/cassandra-stress ]]; then
  exit 3
 fi
 
-if [ ! -f ${JAR_FILE} ]; then
+if [ ! -f "${JAR_FILE}" ]; then
  echo "No jar file found. Build project and try again."
  exit 3
 fi
