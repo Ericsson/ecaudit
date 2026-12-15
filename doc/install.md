@@ -2,13 +2,13 @@
 
 Follow these instructions to install ecAudit in each node of your Cassandra cluster.
 This will enable all the features provided by ecAudit.
-Visit the [sertup guide](setup.md) for a detailed list of options.
+Visit the [setup guide](setup.md) for a detailed list of options.
 
 
 ## Deploy Plug-In Jar File
 
 Place the ecAudit jar file in your ```$CASSANDRA_HOME/lib/``` directory.
-Get the official releases from [Maven Central](https://search.maven.org/search?q=g:%22com.ericsson.bss.cassandra.ecaudit%22%20AND%20a:%22ecaudit_c4.0%22).
+Get the official releases from [Maven Central](https://search.maven.org/search?q=g:%22com.ericsson.bss.cassandra.ecaudit%22%20AND%20a:%22ecaudit_c5.0%22).
 
 
 ## Enable Plug-In
