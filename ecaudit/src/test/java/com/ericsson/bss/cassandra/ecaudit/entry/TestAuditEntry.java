@@ -17,6 +17,7 @@ package com.ericsson.bss.cassandra.ecaudit.entry;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Set;
 import java.util.UUID;
@@ -73,5 +74,63 @@ public class TestAuditEntry
         assertThat(auditEntry.getBatchId()).isEqualTo(newEntry.getBatchId()).contains(BATCH);
         assertThat(auditEntry.getStatus()).isSameAs(newEntry.getStatus()).isSameAs(STATUS);
         assertThat(auditEntry.getTimestamp()).isSameAs(newEntry.getTimestamp()).isSameAs(TIMESTAMP);
+    }
+
+    @Test
+    public void entryHasOneAccessMadeUpOfResourceAndPermissionsByDefault()
+    {
+        AuditEntry entry = AuditEntry.newBuilder().permissions(PERMISSIONS).resource(RESOURCE).build();
+
+        assertThat(entry.getAccesses()).containsExactly(new ResourceAccess(RESOURCE, PERMISSIONS));
+    }
+
+    @Test
+    public void explicitAccessesAreReturned()
+    {
+        ResourceAccess access1 = new ResourceAccess(mock(IResource.class), Collections.singleton(Permission.SELECT));
+        ResourceAccess access2 = new ResourceAccess(mock(IResource.class), Collections.singleton(Permission.MODIFY));
+
+        AuditEntry entry = AuditEntry.newBuilder()
+                                     .permissions(PERMISSIONS)
+                                     .resource(RESOURCE)
+                                     .accesses(Arrays.asList(access1, access2))
+                                     .build();
+
+        assertThat(entry.getAccesses()).containsExactly(access1, access2);
+        assertThat(entry.getResource()).isSameAs(RESOURCE);
+        assertThat(entry.getPermissions()).isSameAs(PERMISSIONS);
+    }
+
+    @Test
+    public void explicitAccessesAreClearedWhenResourceOrPermissionsAreSet()
+    {
+        ResourceAccess access = new ResourceAccess(mock(IResource.class), Collections.singleton(Permission.SELECT));
+        AuditEntry.Builder builder = AuditEntry.newBuilder().permissions(PERMISSIONS).resource(RESOURCE).accesses(Collections.singletonList(access));
+
+        assertThat(builder.resource(RESOURCE).build().getAccesses()).containsExactly(new ResourceAccess(RESOURCE, PERMISSIONS));
+
+        builder.accesses(Collections.singletonList(access));
+        assertThat(builder.permissions(PERMISSIONS).build().getAccesses()).containsExactly(new ResourceAccess(RESOURCE, PERMISSIONS));
+    }
+
+    @Test
+    public void explicitAccessesArePreservedWhenBasedOnEntry()
+    {
+        ResourceAccess access = new ResourceAccess(mock(IResource.class), Collections.singleton(Permission.SELECT));
+        AuditEntry original = AuditEntry.newBuilder()
+                                        .permissions(PERMISSIONS)
+                                        .resource(RESOURCE)
+                                        .accesses(Collections.singletonList(access))
+                                        .build();
+
+        AuditEntry copy = AuditEntry.newBuilder().basedOn(original).build();
+
+        assertThat(copy.getAccesses()).containsExactly(access);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void emptyAccessesAreNotAllowed()
+    {
+        AuditEntry.newBuilder().accesses(Collections.emptyList());
     }
 }

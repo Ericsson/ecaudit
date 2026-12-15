@@ -174,18 +174,36 @@ and are only excluded from the audit log when __all__ those operations are white
 | Statement                                  | Operations         | Resource                | Note |
 |--------------------------------------------|--------------------|-------------------------|------|
 | `CREATE TABLE ... LIKE ...` (Cassandra 6)  | CREATE and SELECT  | The new table           | Cassandra also requires SELECT on the source table. |
-| `BEGIN TRANSACTION ...` (Cassandra 6)      | SELECT and MODIFY  | The root `data` resource | See below. |
 
-For example, to exclude transactions executed by the role __jim__ from the audit log both operations must be whitelisted:
+### Transactions
+
+A transaction (`BEGIN TRANSACTION ... COMMIT TRANSACTION`, Cassandra 6) is audited as one single entry,
+but the entry requires access to every table used by the statements inside the transaction:
+__SELECT__ on each table that is read and __MODIFY__ on each table that is written.
+The transaction is only excluded from the audit log when __all__ those operations are whitelisted on the respective tables
+(or on a parent of the table, such as the keyspace or the `data` resource).
+
+For example, the transaction below reads `design.decisions` and writes `design.history`:
 
 ```SQL
-cassandra@cqlsh> ALTER ROLE jim WITH OPTIONS = { 'GRANT AUDIT WHITELIST FOR SELECT' : 'data' };
-cassandra@cqlsh> ALTER ROLE jim WITH OPTIONS = { 'GRANT AUDIT WHITELIST FOR MODIFY' : 'data' };
+BEGIN TRANSACTION
+  LET d = (SELECT value FROM design.decisions WHERE key = 1);
+  UPDATE design.history SET value = 'x' WHERE key = 2;
+COMMIT TRANSACTION
 ```
 
-A transaction is audited as a whole and ecAudit does not resolve the tables accessed by the statements inside it.
-Therefore a __read-only__ transaction still requires __MODIFY__ to be whitelisted, and whitelisting on a specific keyspace or table
-will not exclude a transaction from the audit log. Whitelisting for the whole `data` resource is required.
+To exclude it from the audit log for the role __jim__, whitelist both tables, or a common parent:
+
+```SQL
+cassandra@cqlsh> ALTER ROLE jim WITH OPTIONS = { 'GRANT AUDIT WHITELIST FOR SELECT' : 'data/design/decisions' };
+cassandra@cqlsh> ALTER ROLE jim WITH OPTIONS = { 'GRANT AUDIT WHITELIST FOR MODIFY' : 'data/design/history' };
+```
+
+A __read-only__ transaction only requires __SELECT__ to be whitelisted.
+
+If ecAudit is unable to resolve the tables of a transaction, for instance when the transaction is rejected by Cassandra because
+it uses tables where Accord is not enabled, the transaction is audited as a whole.
+It then requires both __SELECT__ and __MODIFY__ to be whitelisted on the `data` resource.
 
 
 ## Resources

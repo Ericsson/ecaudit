@@ -6,6 +6,7 @@
 * Audit `CREATE TABLE ... LIKE` as `CREATE` and `SELECT` on the target table; both permissions must be whitelisted to exclude the statement (only flavor ecaudit_c6.0) - #484
 * Audit `LIST SUPERUSERS` as `DESCRIBE` on all roles (only flavor ecaudit_c6.0) - #485
 * Audit Accord transactions (`BEGIN TRANSACTION`) as `SELECT` and `MODIFY` on the root data resource (only flavor ecaudit_c6.0) - #486
+* Audit Accord transactions as one entry which requires `SELECT` on each table read and `MODIFY` on each table written to be whitelisted, instead of on the root data resource (only flavor ecaudit_c6.0) - #487
 
 ## Version 3.1.6
 

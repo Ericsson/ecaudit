@@ -26,6 +26,7 @@ import org.slf4j.LoggerFactory;
 
 import com.ericsson.bss.cassandra.ecaudit.auth.WhitelistDataAccess;
 import com.ericsson.bss.cassandra.ecaudit.entry.AuditEntry;
+import com.ericsson.bss.cassandra.ecaudit.entry.ResourceAccess;
 import com.ericsson.bss.cassandra.ecaudit.filter.AuditFilter;
 import com.ericsson.bss.cassandra.ecaudit.utils.Exceptions;
 import org.apache.cassandra.auth.IResource;
@@ -112,7 +113,20 @@ public class RoleAuditFilter implements AuditFilter
 
     private boolean isWhitelistedMaybeUnavailable(AuditEntry logEntry)
     {
-        RoleAuditFilterCacheKey cacheKey = new RoleAuditFilterCacheKey(logEntry.getUser(), logEntry.getResource(), logEntry.getPermissions());
+        // Most entries have one single access, but all accesses must be whitelisted
+        for (ResourceAccess access : logEntry.getAccesses())
+        {
+            RoleAuditFilterCacheKey cacheKey = new RoleAuditFilterCacheKey(logEntry.getUser(), access.getResource(), access.getPermissions());
+            if (!isWhitelistedCached(cacheKey))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isWhitelistedCached(RoleAuditFilterCacheKey cacheKey)
+    {
         try
         {
             return filterCache.isWhitelisted(cacheKey);

@@ -230,41 +230,46 @@ public class ITDataAudit
     @Test
     public void transactionIsLogged()
     {
-        ccf.givenKeyspace("dataks");
-        ccf.givenAccordTable("dataks.accordtbl");
+        givenAccordTables();
 
         testSession.execute(TRANSACTION);
         ccf.thenAuditLogContainEntryForUser(TRANSACTION, testUsername);
     }
 
     @Test
-    public void transactionIsWhitelistedWhenSelectAndModifyAreWhitelisted()
+    public void readOnlyTransactionIsWhitelistedWhenSelectIsWhitelisted()
     {
-        ccf.givenKeyspace("dataks");
-        ccf.givenAccordTable("dataks.accordtbl");
+        givenAccordTables();
 
         ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data");
-        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "modify", "data");
         testSession.execute(TRANSACTION);
         ccf.thenAuditLogContainNothingForUser();
     }
 
     @Test
-    public void transactionIsLoggedWhenOnlySelectIsWhitelisted()
+    public void readOnlyTransactionIsWhitelistedWhenSelectIsWhitelistedOnTheTable()
     {
-        ccf.givenKeyspace("dataks");
-        ccf.givenAccordTable("dataks.accordtbl");
+        givenAccordTables();
 
-        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data");
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl");
+        testSession.execute(TRANSACTION);
+        ccf.thenAuditLogContainNothingForUser();
+    }
+
+    @Test
+    public void readOnlyTransactionIsLoggedWhenSelectIsWhitelistedOnAnotherTable()
+    {
+        givenAccordTables();
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl2");
         testSession.execute(TRANSACTION);
         ccf.thenAuditLogContainEntryForUser(TRANSACTION, testUsername);
     }
 
     @Test
-    public void transactionIsLoggedWhenOnlyModifyIsWhitelisted()
+    public void readOnlyTransactionIsLoggedWhenOnlyModifyIsWhitelisted()
     {
-        ccf.givenKeyspace("dataks");
-        ccf.givenAccordTable("dataks.accordtbl");
+        givenAccordTables();
 
         ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "modify", "data");
         testSession.execute(TRANSACTION);
@@ -272,21 +277,170 @@ public class ITDataAudit
     }
 
     @Test
-    public void transactionWritingToSeveralTablesIsLoggedAsOneEntry()
+    public void writingTransactionOnSeveralTablesIsLoggedAsOneEntry()
     {
-        String writingTransaction = "BEGIN TRANSACTION"
-                                    + " LET existing = (SELECT value FROM dataks.accordtbl WHERE key = 1);"
-                                    + " UPDATE dataks.accordtbl2 SET value = 'x' WHERE key = 2;"
-                                    + " COMMIT TRANSACTION";
+        givenAccordTables();
+
+        executeWritingTransaction();
+        ccf.thenAuditLogContainEntryForUser(WRITING_TRANSACTION, testUsername);
+    }
+
+    @Test
+    public void writingTransactionIsWhitelistedWhenAllAccessedTablesAreWhitelisted()
+    {
+        givenAccordTables();
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl");
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "modify", "data/dataks/accordtbl2");
+        executeWritingTransaction();
+        ccf.thenAuditLogContainNothingForUser();
+    }
+
+    @Test
+    public void writingTransactionIsWhitelistedWhenSelectAndModifyAreWhitelistedOnTheKeyspace()
+    {
+        givenAccordTables();
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks");
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "modify", "data/dataks");
+        executeWritingTransaction();
+        ccf.thenAuditLogContainNothingForUser();
+    }
+
+    @Test
+    public void writingTransactionIsLoggedWhenOnlyTheReadTableIsWhitelisted()
+    {
+        givenAccordTables();
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl");
+        executeWritingTransaction();
+        ccf.thenAuditLogContainEntryForUser(WRITING_TRANSACTION, testUsername);
+    }
+
+    @Test
+    public void writingTransactionIsLoggedWhenModifyIsWhitelistedOnTheWrongTable()
+    {
+        givenAccordTables();
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl");
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "modify", "data/dataks/accordtbl");
+        executeWritingTransaction();
+        ccf.thenAuditLogContainEntryForUser(WRITING_TRANSACTION, testUsername);
+    }
+
+    private static final String REPEATED_READS_TRANSACTION = "BEGIN TRANSACTION"
+                                                             + " LET a = (SELECT value FROM dataks.accordtbl WHERE key = 1);"
+                                                             + " LET b = (SELECT value FROM dataks.accordtbl WHERE key = 2);"
+                                                             + " SELECT a.value, b.value;"
+                                                             + " COMMIT TRANSACTION";
+
+    private static final String LET_AND_SELECT_TRANSACTION = "BEGIN TRANSACTION"
+                                                             + " LET a = (SELECT value FROM dataks.accordtbl WHERE key = 1);"
+                                                             + " SELECT value FROM dataks.accordtbl2 WHERE key = 2;"
+                                                             + " COMMIT TRANSACTION";
+
+    private static final String CONDITIONAL_TRANSACTION = "BEGIN TRANSACTION"
+                                                          + " LET existing = (SELECT value FROM dataks.accordtbl WHERE key = 1);"
+                                                          + " IF existing IS NULL THEN"
+                                                          + " INSERT INTO dataks.accordtbl2 (key, value) VALUES (1, 'x');"
+                                                          + " END IF"
+                                                          + " COMMIT TRANSACTION";
+
+    @Test
+    public void transactionWithRepeatedReadsOfOneTableIsLoggedAsOneEntry()
+    {
+        givenAccordTables();
+
+        testSession.execute(REPEATED_READS_TRANSACTION);
+        ccf.thenAuditLogContainEntryForUser(REPEATED_READS_TRANSACTION, testUsername);
+    }
+
+    @Test
+    public void transactionWithRepeatedReadsOfOneTableIsWhitelistedWhenSelectIsWhitelistedOnTheTable()
+    {
+        givenAccordTables();
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl");
+        testSession.execute(REPEATED_READS_TRANSACTION);
+        ccf.thenAuditLogContainNothingForUser();
+    }
+
+    @Test
+    public void transactionReadingWithLetAndSelectIsWhitelistedWhenBothTablesAreWhitelisted()
+    {
+        givenAccordTables();
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl");
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl2");
+        testSession.execute(LET_AND_SELECT_TRANSACTION);
+        ccf.thenAuditLogContainNothingForUser();
+    }
+
+    @Test
+    public void transactionReadingWithLetAndSelectIsLoggedWhenOnlyTheLetTableIsWhitelisted()
+    {
+        givenAccordTables();
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl");
+        testSession.execute(LET_AND_SELECT_TRANSACTION);
+        ccf.thenAuditLogContainEntryForUser(LET_AND_SELECT_TRANSACTION, testUsername);
+    }
+
+    @Test
+    public void transactionReadingWithLetAndSelectIsLoggedWhenOnlyTheSelectTableIsWhitelisted()
+    {
+        givenAccordTables();
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl2");
+        testSession.execute(LET_AND_SELECT_TRANSACTION);
+        ccf.thenAuditLogContainEntryForUser(LET_AND_SELECT_TRANSACTION, testUsername);
+    }
+
+    @Test
+    public void conditionalTransactionIsWhitelistedWhenReadAndWrittenTablesAreWhitelisted()
+    {
+        givenAccordTables();
+
+        // The condition does not add any access, only the table read by LET and the table modified in the IF block
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl");
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "modify", "data/dataks/accordtbl2");
+        executeTransaction(CONDITIONAL_TRANSACTION);
+        ccf.thenAuditLogContainNothingForUser();
+    }
+
+    @Test
+    public void conditionalTransactionIsLoggedWhenTheTableModifiedInTheConditionalBlockIsNotWhitelisted()
+    {
+        givenAccordTables();
+
+        ccf.givenRoleIsWhitelistedForOperationOnResource(testUsername, "select", "data/dataks/accordtbl");
+        executeTransaction(CONDITIONAL_TRANSACTION);
+        ccf.thenAuditLogContainEntryForUser(CONDITIONAL_TRANSACTION, testUsername);
+    }
+
+    private static final String WRITING_TRANSACTION = "BEGIN TRANSACTION"
+                                                      + " LET existing = (SELECT value FROM dataks.accordtbl WHERE key = 1);"
+                                                      + " UPDATE dataks.accordtbl2 SET value = 'x' WHERE key = 2;"
+                                                      + " COMMIT TRANSACTION";
+
+    private void givenAccordTables()
+    {
         ccf.givenKeyspace("dataks");
         ccf.givenAccordTable("dataks.accordtbl");
         ccf.givenAccordTable("dataks.accordtbl2");
+    }
 
+    private void executeWritingTransaction()
+    {
+        executeTransaction(WRITING_TRANSACTION);
+    }
+
+    private void executeTransaction(String transaction)
+    {
         // Accord does not support the driver default LOCAL_ONE when committing writes
-        testSession.execute(SimpleStatement.builder(writingTransaction)
+        testSession.execute(SimpleStatement.builder(transaction)
                                            .setConsistencyLevel(DefaultConsistencyLevel.QUORUM)
                                            .build());
-        ccf.thenAuditLogContainEntryForUser(writingTransaction, testUsername);
     }
 
     @Test
