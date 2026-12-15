@@ -7,7 +7,7 @@ When upgrading ecAudit to a new version, always consider special [upgrade instru
 
 ## Prerequisites
 
-ecAudit requires a Java 8 or Java 11 compatible JVM.
+ecAudit requires a Java 11 or Java 17 compatible JVM.
 
 
 ## Installation
@@ -54,9 +54,8 @@ The result can be rather overwhelming,
 but with whitelists it is possible to configure what operations that will *not* yield an audit record.
 
 There are a few different ways to setup and manage whitelists:
-* With [Role Based Whitelist_Management](role_whitelist_management.md) all whitelists are defined with CQL statements.
+* With [Role Based Whitelist Management](role_whitelist_management.md) all whitelists are defined with CQL statements.
   Any update will be automatically distributed and applied to all nodes in the cluster.
-  As the name implies,
 * The [YAML Whitelist](yaml_whitelist_management.md) option offers a simple way to get started.
   Changes are applied per node and requires a restart.
 * The [YAML 'n' ROLE](yaml_and_role_whitelist_management.md) option is a combination of the two previous options.
