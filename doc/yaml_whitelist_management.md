@@ -2,7 +2,7 @@
 
 The yaml based whitelist support whitelisting of selected users in the ```audit.yaml``` configuration file.
 
-## Enable Role Base Whitelists
+## Enable YAML Whitelists
 
 To use this whitelist method, add the following option near the end of your ```cassandra-env.sh```
 

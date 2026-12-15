@@ -10,7 +10,7 @@ Whenever a whitelist setting is changed it will be distributed automatically in 
 Whitelist changes will be effective within 2 seconds (configurable) across the cluster.
 We'll describe this in more detail a bit later in the tuning section below.
 
-## Enable Role Base Whitelists
+## Enable Role Based Whitelists
 
 This whitelist type is enabled by default in ecAudit.
 To set it explicitly, add the following option near the end of your ```cassandra-env.sh```
