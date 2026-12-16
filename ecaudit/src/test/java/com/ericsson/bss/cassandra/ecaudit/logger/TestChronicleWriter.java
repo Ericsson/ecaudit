@@ -17,16 +17,22 @@ package com.ericsson.bss.cassandra.ecaudit.logger;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.google.common.util.concurrent.Uninterruptibles;
+import com.ericsson.bss.cassandra.ecaudit.test.mode.ClientInitializer;
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import net.openhft.chronicle.queue.ChronicleQueue;
 import net.openhft.chronicle.queue.ExcerptAppender;
 import net.openhft.chronicle.wire.WriteMarshallable;
+import org.apache.cassandra.exceptions.UnrecoverableIllegalStateException;
+import org.apache.cassandra.utils.JVMStabilityInspector;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
@@ -35,6 +41,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -58,6 +65,19 @@ public class TestChronicleWriter
     private WriteMarshallable marshallable;
 
     private ChronicleWriter writer;
+
+    @BeforeClass
+    public static void beforeClass()
+    {
+        // The failure policies applied by JVMStabilityInspector are read from the Cassandra configuration
+        ClientInitializer.beforeClass();
+    }
+
+    @AfterClass
+    public static void afterClass()
+    {
+        ClientInitializer.afterClass();
+    }
 
     @Before
     public void before()
@@ -137,6 +157,76 @@ public class TestChronicleWriter
         verify(mockAppender).writeDocument(eq(marshallable));
         verify(mockChronicleQueue).close();
         assertThat(interrupted).isTrue();
+    }
+
+    @Test(timeout = 3 * WAIT_LIMIT_MILLIS)
+    public void writerContinuesAfterFailedWrites() throws Exception
+    {
+        WriteMarshallable failing = mock(WriteMarshallable.class);
+        doAnswer(invocation -> {
+            if (invocation.getArgument(0) == failing)
+            {
+                throw new IllegalStateException("Simulated write failure");
+            }
+            return null;
+        }).when(mockAppender).writeDocument(any(WriteMarshallable.class));
+
+        // More failing records than fit in the queue. If the writer thread stopped at the first failure,
+        // the queue would fill up and put() would block forever.
+        int failingRecords = 300;
+        for (int i = 0; i < failingRecords; i++)
+        {
+            writer.put(failing);
+        }
+        writer.put(marshallable);
+
+        // The failed records are dropped, and the records that follow are still written
+        verify(mockAppender, timeout(WAIT_LIMIT_MILLIS)).writeDocument(eq(marshallable));
+        verify(mockAppender, times(failingRecords)).writeDocument(eq(failing));
+
+        writer.close();
+        verify(mockChronicleQueue).close();
+    }
+
+    @Test(timeout = 3 * WAIT_LIMIT_MILLIS)
+    public void fatalFailureIsPassedToStabilityInspector() throws Exception
+    {
+        UnrecoverableIllegalStateException fatal = new UnrecoverableIllegalStateException("Simulated fatal failure");
+        WriteMarshallable failing = mock(WriteMarshallable.class);
+        doAnswer(invocation -> {
+            if (invocation.getArgument(0) == failing)
+            {
+                throw fatal;
+            }
+            return null;
+        }).when(mockAppender).writeDocument(any(WriteMarshallable.class));
+
+        // Record the request to stop the JVM instead of stopping it
+        AtomicReference<Throwable> killedBy = new AtomicReference<>();
+        JVMStabilityInspector.Killer originalKiller = JVMStabilityInspector.replaceKiller(new JVMStabilityInspector.Killer()
+        {
+            @Override
+            protected void killCurrentJVM(Throwable t, boolean quiet)
+            {
+                killedBy.compareAndSet(null, t);
+            }
+        });
+        try
+        {
+            writer.put(failing);
+            writer.put(marshallable);
+
+            verify(mockAppender, timeout(WAIT_LIMIT_MILLIS)).writeDocument(eq(marshallable));
+            verify(mockAppender).writeDocument(eq(failing));
+            assertThat(killedBy.get()).isSameAs(fatal);
+        }
+        finally
+        {
+            JVMStabilityInspector.replaceKiller(originalKiller);
+        }
+
+        writer.close();
+        verify(mockChronicleQueue).close();
     }
 
     @Test

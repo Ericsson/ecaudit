@@ -17,6 +17,8 @@ package com.ericsson.bss.cassandra.ecaudit.logger;
 
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import com.google.common.annotations.VisibleForTesting;
 
@@ -25,16 +27,26 @@ import net.openhft.chronicle.queue.ExcerptAppender;
 import net.openhft.chronicle.queue.impl.single.SingleChronicleQueueBuilder;
 import net.openhft.chronicle.wire.WriteMarshallable;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.apache.cassandra.concurrent.NamedThreadFactory;
+import org.apache.cassandra.utils.JVMStabilityInspector;
+import org.apache.cassandra.utils.NoSpamLogger;
 
 class ChronicleWriter implements AutoCloseable
 {
+    private static final Logger LOG = LoggerFactory.getLogger(ChronicleWriter.class);
+    // A persistent failure, such as a full disk, fails every record. Log it at most once per minute.
+    private static final NoSpamLogger NO_SPAM_LOG = NoSpamLogger.getLogger(LOG, 1, TimeUnit.MINUTES);
+
     private static final int BUFFER_SIZE = 256;
 
     private final Thread writerThread = new NamedThreadFactory("Chronicle Writer").newThread(this::writerLoop);
     private final BlockingQueue<WriteMarshallable> queue;
     private final ChronicleQueue chronicle;
     private final ExcerptAppender appender;
+
+    private final AtomicLong droppedRecords = new AtomicLong();
 
     private volatile boolean active = true;
 
@@ -71,17 +83,42 @@ class ChronicleWriter implements AutoCloseable
 
     private void writerLoop()
     {
+        while (active)
+        {
+            WriteMarshallable marshallable;
+            try
+            {
+                marshallable = queue.take();
+            }
+            catch (InterruptedException e)
+            {
+                Thread.currentThread().interrupt();
+                return;
+            }
+
+            write(marshallable);
+        }
+    }
+
+    /**
+     * Write a record, and drop it if the write fails. The writer thread must keep running, otherwise the queue fills
+     * up and every thread that produces an audit record blocks. Like Cassandra's own binary log, the failure is
+     * logged and the thread continues.
+     */
+    private void write(WriteMarshallable marshallable)
+    {
         try
         {
-            while (active)
-            {
-                WriteMarshallable marshallable = queue.take();
-                appender.writeDocument(marshallable);
-            }
+            appender.writeDocument(marshallable);
         }
-        catch (InterruptedException e)
+        catch (Throwable t) // NOPMD
         {
-            Thread.currentThread().interrupt();
+            // Let Cassandra apply the configured policies, such as disk_failure_policy, to fatal errors like an
+            // OutOfMemoryError or an FSError. This may stop the JVM, or rethrow the error, which then terminates the
+            // writer thread. It also rethrows an interrupt, which only happens when the writer is being closed.
+            JVMStabilityInspector.inspectThrowable(t);
+            long dropped = droppedRecords.incrementAndGet();
+            NO_SPAM_LOG.error("Failed to write audit record to Chronicle queue, the record is dropped. Dropped records so far: {}", dropped, t);
         }
     }
 
