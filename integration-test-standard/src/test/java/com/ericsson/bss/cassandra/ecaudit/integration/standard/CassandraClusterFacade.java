@@ -86,8 +86,15 @@ public class CassandraClusterFacade
 
     void after()
     {
-        verifyNoMoreInteractions(mockAuditAppender);
-        getLogger().detachAppender(mockAuditAppender);
+        try
+        {
+            verifyNoMoreInteractions(mockAuditAppender);
+        }
+        finally
+        {
+            // Always detach, a failed verification would otherwise leave the appender attached for later tests
+            getLogger().detachAppender(mockAuditAppender);
+        }
     }
 
     private Logger getLogger()
