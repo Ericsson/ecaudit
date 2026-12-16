@@ -26,8 +26,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
-import java.util.Random;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ThreadLocalRandom;
 
 import com.datastax.oss.driver.api.core.config.DefaultDriverOption;
 import com.datastax.oss.driver.api.core.config.DriverConfigLoader;
@@ -36,6 +36,8 @@ import com.datastax.oss.driver.api.core.CqlSession;
 import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.apache.cassandra.auth.CassandraRoleManager;
+import org.apache.cassandra.auth.RoleResource;
 import org.apache.cassandra.config.DatabaseDescriptor;
 import org.apache.cassandra.service.CassandraDaemon;
 import org.apache.cassandra.service.StorageService;
@@ -47,6 +49,15 @@ import org.apache.cassandra.service.StorageService;
 public class CassandraDaemonForAuditTest // NOSONAR
 {
     private static final Logger LOG = LoggerFactory.getLogger(CassandraDaemonForAuditTest.class);
+
+    // Upper limit when waiting for the default superuser. It is normally created within milliseconds after startup.
+    private static final Duration SUPERUSER_TIMEOUT = Duration.ofSeconds(60);
+    private static final long SUPERUSER_POLL_INTERVAL_MILLIS = 50;
+
+    // Ports are picked outside of the default ephemeral port ranges (Linux 32768-60999, macOS and Windows
+    // 49152-65535). Otherwise a port found to be free may be taken by an outgoing connection before Cassandra binds it.
+    private static final int PORT_RANGE_START = 20000;
+    private static final int PORT_RANGE_END = 32000; // Exclusive
 
     private static CassandraDaemonForAuditTest cdtSingleton;
 
@@ -124,15 +135,47 @@ public class CassandraDaemonForAuditTest // NOSONAR
             cassandraDaemon.start();
         }
 
-        // Cassandra create default super user in a setup task with a small delay
-        try
+        awaitDefaultSuperuser();
+    }
+
+    /**
+     * Cassandra creates the default superuser in a setup task that runs with a small delay after startup.
+     * Wait until it exists, so that sessions can log in with it. The check is done internally, so it does not
+     * produce any audit records.
+     */
+    private static void awaitDefaultSuperuser()
+    {
+        RoleResource superuser = RoleResource.role(CassandraRoleManager.DEFAULT_SUPERUSER_NAME);
+        long deadline = System.nanoTime() + SUPERUSER_TIMEOUT.toNanos();
+        RuntimeException lastFailure = null;
+
+        while (System.nanoTime() < deadline)
         {
-            Thread.sleep(500);
+            try
+            {
+                if (DatabaseDescriptor.getRoleManager().isExistingRole(superuser))
+                {
+                    return;
+                }
+            }
+            catch (RuntimeException e)
+            {
+                // The auth tables may not be available yet
+                lastFailure = e;
+            }
+
+            try
+            {
+                Thread.sleep(SUPERUSER_POLL_INTERVAL_MILLIS);
+            }
+            catch (InterruptedException e)
+            {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while waiting for the default superuser", e);
+            }
         }
-        catch (InterruptedException e)
-        {
-            Thread.currentThread().interrupt();
-        }
+
+        throw new IllegalStateException("The default superuser was not created within " + SUPERUSER_TIMEOUT, lastFailure);
     }
 
     private void deactivate()
@@ -215,7 +258,7 @@ public class CassandraDaemonForAuditTest // NOSONAR
         int port = -1;
         while (port < 0)
         {
-            port = (new Random().nextInt(16300) + 49200);
+            port = ThreadLocalRandom.current().nextInt(PORT_RANGE_START, PORT_RANGE_END);
             if (storagePort == port
                 || sslStoragePort == port
                 || nativePort == port
