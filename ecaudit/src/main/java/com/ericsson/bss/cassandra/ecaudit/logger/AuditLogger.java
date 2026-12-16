@@ -36,4 +36,14 @@ public interface AuditLogger
      * @param logEntry the entry to commit to the log
      */
     void log(AuditEntry logEntry);
+
+    /**
+     * Called when Cassandra is drained or shut down, after it has stopped serving client requests.
+     * Implementations that buffer records should write them here, and release their resources.
+     * The default implementation does nothing.
+     */
+    default void close()
+    {
+        // Nothing to do by default
+    }
 }

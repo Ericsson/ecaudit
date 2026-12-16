@@ -135,6 +135,30 @@ public class DefaultAuditor implements Auditor
     }
 
     @Override
+    public void close()
+    {
+        if (LOG.isInfoEnabled())
+        {
+            LOG.info("Closing audit loggers");
+        }
+        for (AuditLogger logger : loggers)
+        {
+            // A logger that fails to close must not prevent the others from closing
+            try
+            {
+                logger.close();
+            }
+            catch (RuntimeException e)
+            {
+                if (LOG.isWarnEnabled())
+                {
+                    LOG.warn("Failed to close audit logger {}", logger.getClass().getName(), e);
+                }
+            }
+        }
+    }
+
+    @Override
     public void addLogger(AuditLogger logger)
     {
         loggers.add(logger);

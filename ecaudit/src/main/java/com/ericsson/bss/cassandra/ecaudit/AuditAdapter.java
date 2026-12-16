@@ -21,6 +21,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import com.google.common.annotations.VisibleForTesting;
 
@@ -38,6 +40,7 @@ import org.apache.cassandra.cql3.CQLStatement;
 import org.apache.cassandra.cql3.QueryOptions;
 import org.apache.cassandra.cql3.statements.BatchStatement;
 import org.apache.cassandra.exceptions.AuthenticationException;
+import org.apache.cassandra.service.StorageService;
 import org.apache.cassandra.exceptions.RequestExecutionException;
 import org.apache.cassandra.service.ClientState;
 import org.apache.cassandra.utils.FBUtilities;
@@ -54,6 +57,8 @@ public class AuditAdapter
     private final Auditor auditor;
     private final AuditEntryBuilderFactory entryBuilderFactory;
     private BoundValueSuppressor boundValueSuppressor;
+    private final Consumer<Runnable> postShutdownHookRegistrar;
+    private final AtomicBoolean shutdownHookRegistered = new AtomicBoolean(false);
 
     /**
      * Constructor, see {@link AuditAdapterFactory#createAuditAdapter()}
@@ -64,9 +69,19 @@ public class AuditAdapter
      */
     AuditAdapter(Auditor auditor, AuditEntryBuilderFactory entryBuilderFactory, BoundValueSuppressor boundValueSuppressor)
     {
+        // A lambda, so that StorageService is not accessed until setup(). The adapter is created while Cassandra
+        // loads its configuration, before StorageService is available.
+        this(auditor, entryBuilderFactory, boundValueSuppressor, hook -> StorageService.instance.addPostShutdownHook(hook)); // NOPMD a method reference would access StorageService right away
+    }
+
+    @VisibleForTesting
+    AuditAdapter(Auditor auditor, AuditEntryBuilderFactory entryBuilderFactory, BoundValueSuppressor boundValueSuppressor,
+                 Consumer<Runnable> postShutdownHookRegistrar)
+    {
         this.auditor = auditor;
         this.entryBuilderFactory = entryBuilderFactory;
         this.boundValueSuppressor = boundValueSuppressor;
+        this.postShutdownHookRegistrar = postShutdownHookRegistrar;
     }
 
     public static AuditAdapter getInstance()
@@ -82,6 +97,13 @@ public class AuditAdapter
     public void setup()
     {
         auditor.setup();
+
+        // Setup is called by both the authenticator and the role manager, register the hook once only.
+        // Post-shutdown hooks run at the end of a drain, after Cassandra has stopped serving client requests.
+        if (shutdownHookRegistered.compareAndSet(false, true))
+        {
+            postShutdownHookRegistrar.accept(auditor::close);
+        }
     }
 
     /**

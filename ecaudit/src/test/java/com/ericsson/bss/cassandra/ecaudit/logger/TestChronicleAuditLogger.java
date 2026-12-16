@@ -75,6 +75,14 @@ public class TestChronicleAuditLogger
     }
 
     @Test
+    public void closeClosesWriter()
+    {
+        logger.close();
+
+        verify(mockWriter).close();
+    }
+
+    @Test
     public void singleStatement() throws Exception
     {
         AuditEntry expectedAuditEntry = likeGenericRecord().build();

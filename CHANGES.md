@@ -5,6 +5,8 @@
 * The `eclog` artifact is no longer a shaded (fat) jar, its dependencies must be provided on the classpath - see [UPGRADING.md](UPGRADING.md)
 * Fix last character of a prepared statement without bound values being replaced by `]` in the audit log - #477
 * Fix Chronicle audit logger blocking all audited requests after a failed write - #521
+* Write the queued Chronicle audit records when Cassandra is drained or shut down - #523
+* Add a `close()` method to the `AuditLogger` interface, called when Cassandra is drained or shut down - #523
 
 ## Version 3.1.5 (only flavor ecaudit_c5.0)
 
