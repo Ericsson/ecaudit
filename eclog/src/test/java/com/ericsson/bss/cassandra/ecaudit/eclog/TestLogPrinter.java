@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 import org.junit.After;
@@ -131,13 +132,15 @@ public class TestLogPrinter
         LogPrinter printer = givenPrinter(options, 200);
         QueueReader reader = givenRecords(false, 5, 5);
 
-        long start = System.currentTimeMillis();
+        // Thread.sleep() waits at least the requested time as measured by the monotonic clock used by nanoTime().
+        // The wall clock (currentTimeMillis) has no such guarantee, it may for instance be adjusted while waiting.
+        long startNanos = System.nanoTime();
         printer.print(reader);
-        long end = System.currentTimeMillis();
+        long elapsedNanos = System.nanoTime() - startNanos;
 
         verifySingleRecordsFromStartOfSequence(10);
 
-        assertThat(end).isGreaterThanOrEqualTo(start + 200L);
+        assertThat(elapsedNanos).isGreaterThanOrEqualTo(TimeUnit.MILLISECONDS.toNanos(200L));
     }
 
     @Test(timeout = 5000)
