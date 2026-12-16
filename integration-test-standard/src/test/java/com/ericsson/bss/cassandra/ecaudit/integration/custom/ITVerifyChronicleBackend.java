@@ -156,7 +156,7 @@ public class ITVerifyChronicleBackend
         .isThrownBy(() -> cdt.createSession("user", "password"))
         .withMessageContaining("AuthenticationException: Authentication error");
 
-        List<StoredAuditRecord> records = waitAndGetRecords();
+        List<StoredAuditRecord> records = waitAndGetRecords(2);
         assertThat(records).hasSize(2);
         assertAuthRecord(records.get(0), "user", Status.ATTEMPT, "Authentication attempt");
         assertAuthRecord(records.get(1), "user", Status.FAILED, "Authentication failed");
@@ -234,7 +234,7 @@ public class ITVerifyChronicleBackend
 
     private void thenChronicleLogContainEntryForUser(String operation, String username)
     {
-        List<StoredAuditRecord> records = waitAndGetRecords();
+        List<StoredAuditRecord> records = waitAndGetRecords(1);
         assertThat(records).hasSize(1);
 
         StoredAuditRecord record = records.get(0);
@@ -249,8 +249,21 @@ public class ITVerifyChronicleBackend
         assertThat(record.getTimestamp().get()).isGreaterThan(System.currentTimeMillis() - 30_000);
     }
 
-    private List<StoredAuditRecord> waitAndGetRecords()
+    private List<StoredAuditRecord> waitAndGetRecords(int expectedCount)
     {
+        // The Chronicle logger writes asynchronously, so wait until the expected records have arrived.
+        // The Chronicle reader may only be used by one thread, so poll in this thread rather than in Awaitility's.
+        List<StoredAuditRecord> records = new ArrayList<>();
+        await().atMost(Duration.ofSeconds(10))
+               .pollInSameThread()
+               .pollInterval(Duration.ofMillis(20))
+               .untilAsserted(() -> {
+                   records.addAll(getRecords());
+                   assertThat(records).hasSizeGreaterThanOrEqualTo(expectedCount);
+               });
+
+        // Then give unexpected additional records a moment to arrive, so the callers can detect them.
+        // This delay can only make the check for additional records weaker, it cannot make a test fail.
         try
         {
             Thread.sleep(100);
@@ -260,8 +273,9 @@ public class ITVerifyChronicleBackend
             Thread.currentThread().interrupt();
             fail("Interrupted during delay", e);
         }
+        records.addAll(getRecords());
 
-        return getRecords();
+        return records;
     }
 
     private List<StoredAuditRecord> getRecords()
