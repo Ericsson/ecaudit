@@ -17,6 +17,7 @@ package com.ericsson.bss.cassandra.ecaudit.filter.role;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -35,6 +36,7 @@ import com.ericsson.bss.cassandra.ecaudit.auth.ConnectionResource;
 import com.ericsson.bss.cassandra.ecaudit.auth.GrantResource;
 import com.ericsson.bss.cassandra.ecaudit.auth.WhitelistDataAccess;
 import com.ericsson.bss.cassandra.ecaudit.entry.AuditEntry;
+import com.ericsson.bss.cassandra.ecaudit.entry.ResourceAccess;
 import com.ericsson.bss.cassandra.ecaudit.test.mode.ClientInitializer;
 import org.apache.cassandra.auth.DataResource;
 import org.apache.cassandra.auth.IResource;
@@ -256,6 +258,55 @@ public class TestRoleAuditFilter
         AuditEntry auditEntry = givenAuditEntry(Collections.singleton(Permission.SELECT), DataResource.fromName("data/ks/tbl"));
 
         assertThat(filter.isWhitelisted(auditEntry)).isFalse();
+    }
+
+    @Test
+    public void entryWithSeveralAccessesIsWhitelistedWhenAllAreWhitelisted()
+    {
+        givenRoleIsWhitelisted("primary", Permission.SELECT, DataResource.fromName("data/ks/tbl1"));
+        givenRoleIsWhitelisted("primary", Permission.MODIFY, DataResource.fromName("data/ks"));
+        givenRolesOfRequest("primary");
+        AuditEntry auditEntry = givenAuditEntryWithAccesses(access("data/ks/tbl1", Permission.SELECT),
+                                                            access("data/ks/tbl2", Permission.MODIFY));
+
+        assertThat(filter.isWhitelisted(auditEntry)).isTrue();
+    }
+
+    @Test
+    public void entryWithSeveralAccessesIsNotWhitelistedWhenOneResourceIsNotWhitelisted()
+    {
+        givenRoleIsWhitelisted("primary", Permission.SELECT, DataResource.fromName("data/ks/tbl1"));
+        givenRolesOfRequest("primary");
+        AuditEntry auditEntry = givenAuditEntryWithAccesses(access("data/ks/tbl1", Permission.SELECT),
+                                                            access("data/ks/tbl2", Permission.SELECT));
+
+        assertThat(filter.isWhitelisted(auditEntry)).isFalse();
+    }
+
+    @Test
+    public void entryWithSeveralAccessesIsNotWhitelistedWhenOnePermissionIsNotWhitelisted()
+    {
+        givenRoleIsWhitelisted("primary", Permission.SELECT, DataResource.fromName("data/ks"));
+        givenRolesOfRequest("primary");
+        AuditEntry auditEntry = givenAuditEntryWithAccesses(access("data/ks/tbl1", Permission.SELECT),
+                                                            access("data/ks/tbl2", Permission.SELECT, Permission.MODIFY));
+
+        assertThat(filter.isWhitelisted(auditEntry)).isFalse();
+    }
+
+    private AuditEntry givenAuditEntryWithAccesses(ResourceAccess... accesses)
+    {
+        return AuditEntry.newBuilder()
+                         .permissions(Collections.singleton(Permission.SELECT))
+                         .resource(DataResource.root())
+                         .accesses(Arrays.asList(accesses))
+                         .user(USER)
+                         .build();
+    }
+
+    private static ResourceAccess access(String resourceName, Permission... permissions)
+    {
+        return new ResourceAccess(DataResource.fromName(resourceName), new HashSet<>(Arrays.asList(permissions)));
     }
 
     private void givenRolesOfRequest(String... roleNames)

@@ -17,6 +17,8 @@ package com.ericsson.bss.cassandra.ecaudit.entry;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -40,6 +42,7 @@ public final class AuditEntry implements AuditRecord
     private final InetAddress coordinatorAddress;
     private final Set<Permission> permissions;
     private final IResource resource;
+    private final List<ResourceAccess> accesses;
     private final AuditOperation operation;
     private final String user;
     private final UUID batchId;
@@ -57,6 +60,7 @@ public final class AuditEntry implements AuditRecord
         this.coordinatorAddress = builder.coordinator;
         this.permissions = builder.permissions;
         this.resource = builder.resource;
+        this.accesses = builder.accesses;
         this.operation = builder.operation;
         this.user = builder.user;
         this.batchId = builder.batchId;
@@ -93,6 +97,24 @@ public final class AuditEntry implements AuditRecord
     public IResource getResource()
     {
         return resource;
+    }
+
+    /**
+     * Get all the permissions required on resources by the operation.
+     * <p>
+     * For most operations this is a single access, made up of {@link #getPermissions()} and {@link #getResource()}.
+     * Some operations (such as transactions) access several resources, then all of those accesses must be whitelisted
+     * to exempt the entry from audit logging.
+     *
+     * @return the accesses required by the operation, never empty
+     */
+    public List<ResourceAccess> getAccesses()
+    {
+        if (accesses.isEmpty())
+        {
+            return Collections.singletonList(new ResourceAccess(resource, permissions));
+        }
+        return accesses;
     }
 
     /**
@@ -174,6 +196,7 @@ public final class AuditEntry implements AuditRecord
         private InetAddress coordinator;
         private Set<Permission> permissions;
         private IResource resource;
+        private List<ResourceAccess> accesses = Collections.emptyList();
         private AuditOperation operation;
         private String user;
         private UUID batchId;
@@ -206,12 +229,33 @@ public final class AuditEntry implements AuditRecord
         public Builder permissions(Set<Permission> permissions)
         {
             this.permissions = permissions;
+            this.accesses = Collections.emptyList();
             return this;
         }
 
         public Builder resource(IResource resource)
         {
             this.resource = resource;
+            this.accesses = Collections.emptyList();
+            return this;
+        }
+
+        /**
+         * Explicitly set all the accesses required by the operation, for operations that access several resources.
+         * <p>
+         * Must be called after {@link #permissions(Set)} and {@link #resource(IResource)}, which will clear the accesses.
+         * Those two should still be set to a summary of the operation, as they are used where a single resource is expected.
+         *
+         * @param accesses the accesses, must not be empty
+         * @return this builder
+         */
+        public Builder accesses(List<ResourceAccess> accesses)
+        {
+            if (accesses.isEmpty())
+            {
+                throw new IllegalArgumentException("At least one access is required");
+            }
+            this.accesses = accesses;
             return this;
         }
 
@@ -284,6 +328,7 @@ public final class AuditEntry implements AuditRecord
             this.coordinator = entry.getCoordinatorAddress();
             this.permissions = entry.getPermissions();
             this.resource = entry.getResource();
+            this.accesses = entry.accesses;
             this.operation = entry.getOperation();
             this.user = entry.getUser();
             this.batchId = entry.getBatchId().orElse(null);

@@ -15,7 +15,11 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.entry.factory;
 
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.google.common.collect.ImmutableSet;
@@ -27,9 +31,11 @@ import org.slf4j.LoggerFactory;
 import com.ericsson.bss.cassandra.ecaudit.auth.ConnectionResource;
 import com.ericsson.bss.cassandra.ecaudit.entry.AuditEntry;
 import com.ericsson.bss.cassandra.ecaudit.entry.AuditEntry.Builder;
+import com.ericsson.bss.cassandra.ecaudit.entry.ResourceAccess;
 import com.ericsson.bss.cassandra.ecaudit.facade.CassandraAuditException;
 
 import org.apache.cassandra.auth.DataResource;
+import org.apache.cassandra.auth.IResource;
 import org.apache.cassandra.auth.Permission;
 import org.apache.cassandra.auth.RoleResource;
 import org.apache.cassandra.cql3.CQLStatement;
@@ -264,7 +270,7 @@ public class AuditEntryBuilderFactory
         }
         if (statement instanceof TransactionStatement)
         {
-            return createTransactionEntryBuilder();
+            return createTransactionEntryBuilder((TransactionStatement) statement);
         }
         if (statement instanceof DescribeStatement)
         {
@@ -285,14 +291,63 @@ public class AuditEntryBuilderFactory
     /**
      * Covers the Cassandra 6 statement {@code BEGIN TRANSACTION ... COMMIT TRANSACTION} (Accord).
      * <p>
-     * The tables accessed by the inner statements are not resolved, the transaction is audited as a whole
-     * on the root data resource. Like a batch, it can both read and write, so both SELECT and MODIFY must be
-     * whitelisted to exclude it from the audit log, even if the transaction is read-only.
+     * This is used for a transaction which has not been prepared, so the statements inside of it are unknown.
+     * The transaction is then audited as a whole on the root data resource. Like a batch, it can both read and write,
+     * so both SELECT and MODIFY must be whitelisted on the data resource to exclude it from the audit log.
      */
     private Builder createTransactionEntryBuilder()
     {
         // Same permissions and resource as a batch. Kept as a separate method to make the intent clear at the call sites.
         return createBatchEntryBuilder();
+    }
+
+    /**
+     * Covers a prepared {@code BEGIN TRANSACTION ... COMMIT TRANSACTION} (Accord).
+     * <p>
+     * The transaction is still audited as one single entry, but the entry requires access to each table that is read
+     * (SELECT) or written (MODIFY) by the statements inside of the transaction. The entry is exempt from the audit log
+     * only if all those accesses are whitelisted. This makes it possible to whitelist a transaction on specific
+     * keyspaces or tables, and a read-only transaction does not require MODIFY to be whitelisted.
+     * <p>
+     * If the transaction contains anything unexpected it is audited as a whole on the root data resource.
+     */
+    private Builder createTransactionEntryBuilder(TransactionStatement statement)
+    {
+        Map<IResource, Set<Permission>> permissionsPerResource = new LinkedHashMap<>();
+        for (CQLStatement innerStatement : statement.getStatements())
+        {
+            if (innerStatement instanceof SelectStatement)
+            {
+                SelectStatement select = (SelectStatement) innerStatement;
+                addAccess(permissionsPerResource, DataResource.table(select.keyspace(), select.table()), Permission.SELECT);
+            }
+            else if (innerStatement instanceof ModificationStatement)
+            {
+                ModificationStatement modification = (ModificationStatement) innerStatement;
+                addAccess(permissionsPerResource, DataResource.table(modification.keyspace(), modification.table()), Permission.MODIFY);
+            }
+            else
+            {
+                LOG.warn("Detected unrecognized statement in transaction, auditing the transaction as a whole");
+                return createTransactionEntryBuilder();
+            }
+        }
+
+        if (permissionsPerResource.isEmpty())
+        {
+            return createTransactionEntryBuilder();
+        }
+
+        List<ResourceAccess> accesses = new ArrayList<>(permissionsPerResource.size());
+        permissionsPerResource.forEach((resource, permissions) -> accesses.add(new ResourceAccess(resource, ImmutableSet.copyOf(permissions))));
+
+        // Permissions and resource are summarized for code that expects a single resource, they are not used for whitelisting
+        return createTransactionEntryBuilder().accesses(accesses);
+    }
+
+    private static void addAccess(Map<IResource, Set<Permission>> permissionsPerResource, IResource resource, Permission permission)
+    {
+        permissionsPerResource.computeIfAbsent(resource, r -> EnumSet.noneOf(Permission.class)).add(permission);
     }
 
     public Builder updateBatchEntryBuilder(Builder builder, String operation, ClientState state)
