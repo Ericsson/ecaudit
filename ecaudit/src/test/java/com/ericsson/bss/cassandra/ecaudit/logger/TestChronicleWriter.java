@@ -35,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -137,6 +138,35 @@ public class TestChronicleWriter
         verify(mockAppender).writeDocument(eq(marshallable));
         verify(mockChronicleQueue).close();
         assertThat(interrupted).isTrue();
+    }
+
+    @Test(timeout = 3 * WAIT_LIMIT_MILLIS)
+    public void writerContinuesAfterFailedWrites() throws Exception
+    {
+        WriteMarshallable failing = mock(WriteMarshallable.class);
+        doAnswer(invocation -> {
+            if (invocation.getArgument(0) == failing)
+            {
+                throw new IllegalStateException("Simulated write failure");
+            }
+            return null;
+        }).when(mockAppender).writeDocument(any(WriteMarshallable.class));
+
+        // More failing records than fit in the queue. If the writer thread stopped at the first failure,
+        // the queue would fill up and put() would block forever.
+        int failingRecords = 300;
+        for (int i = 0; i < failingRecords; i++)
+        {
+            writer.put(failing);
+        }
+        writer.put(marshallable);
+
+        // The failed records are dropped, and the records that follow are still written
+        verify(mockAppender, timeout(WAIT_LIMIT_MILLIS)).writeDocument(eq(marshallable));
+        verify(mockAppender, times(failingRecords)).writeDocument(eq(failing));
+
+        writer.close();
+        verify(mockChronicleQueue).close();
     }
 
     @Test
