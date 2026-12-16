@@ -100,9 +100,16 @@ public class ITVerifyThreadedAudit
     @After
     public void after()
     {
-        verifyNoMoreInteractions(mockAuditAppender);
-        LoggerContext loggerContext = (LoggerContext) LoggerFactory.getILoggerFactory();
-        loggerContext.getLogger(Slf4jAuditLogger.AUDIT_LOGGER_NAME).detachAppender(mockAuditAppender);
+        try
+        {
+            verifyNoMoreInteractions(mockAuditAppender);
+        }
+        finally
+        {
+            // Always detach, a failed verification would otherwise leave the appender attached for later tests
+            LoggerContext loggerContext = (LoggerContext) LoggerFactory.getILoggerFactory();
+            loggerContext.getLogger(Slf4jAuditLogger.AUDIT_LOGGER_NAME).detachAppender(mockAuditAppender);
+        }
     }
 
     @AfterClass
