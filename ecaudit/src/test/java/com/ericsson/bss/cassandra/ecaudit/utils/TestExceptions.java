@@ -69,8 +69,7 @@ public class TestExceptions
         RuntimeException actualCause = Exceptions.tryGetCassandraExceptionCause(exception);
 
         assertThat(actualCause).isSameAs(expectedException);
-        // TODO: Use addSuppressed when fix for https://jira.qos.ch/browse/LOGBACK-1454 is available
-        //assertThat(actualCause.getSuppressed()).contains(exception);
+        assertThat(actualCause.getSuppressed()).contains(exception);
         assertThat(exception.getSuppressed()).isEmpty();
     }
 
@@ -84,8 +83,7 @@ public class TestExceptions
         RuntimeException actualCause = Exceptions.tryGetCassandraExceptionCause(exception);
 
         assertThat(actualCause).isSameAs(expectedException);
-        // TODO: Use addSuppressed when fix for https://jira.qos.ch/browse/LOGBACK-1454 is available
-        //assertThat(actualCause.getSuppressed()).contains(exception);
+        assertThat(actualCause.getSuppressed()).contains(exception);
         assertThat(exception.getSuppressed()).isEmpty();
     }
 

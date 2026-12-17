@@ -42,8 +42,7 @@ public final class Exceptions
         Throwable cause = exception.getCause();
         if (cause instanceof CassandraException)
         {
-            // TODO: Use addSuppressed when fix for https://jira.qos.ch/browse/LOGBACK-1454 is available
-            // cause.addSuppressed(exception);
+            cause.addSuppressed(exception);
             return (CassandraException) cause;
         }
         else if (cause instanceof RuntimeException)
@@ -55,8 +54,7 @@ public final class Exceptions
                 return exception;
             }
 
-            // TODO: Use addSuppressed when fix for https://jira.qos.ch/browse/LOGBACK-1454 is available
-            // causeOfCause.addSuppressed(exception);
+            causeOfCause.addSuppressed(exception);
             return causeOfCause;
         }
         else
