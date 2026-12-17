@@ -17,10 +17,9 @@ package com.ericsson.bss.cassandra.ecaudit.filter.role;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Sets;
 
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
@@ -57,8 +56,8 @@ public class TestAuditFilterAuthorizer
     private static final AuditFilterAuthorizer AUTHORIZER = new AuditFilterAuthorizer();
 
     // From SchemaKeyspace
-    private static final ImmutableList<String> ALL_SCHEMA_TABLES = ImmutableList.of("columns", "dropped_columns", "triggers", "types", "functions", "aggregates", "indexes", "tables", "views", "keyspaces");
-    private static final ImmutableList<String> ALL_VIRTUAL_SCHEMA_TABLES = ImmutableList.of("columns", "tables", "keyspaces");
+    private static final List<String> ALL_SCHEMA_TABLES = List.of("columns", "dropped_columns", "triggers", "types", "functions", "aggregates", "indexes", "tables", "views", "keyspaces");
+    private static final List<String> ALL_VIRTUAL_SCHEMA_TABLES = List.of("columns", "tables", "keyspaces");
 
     @BeforeClass
     public static void beforeAll()
@@ -67,8 +66,8 @@ public class TestAuditFilterAuthorizer
 
         AuthenticatedUser user = new AuthenticatedUser(AUTH_USER);
         IAuthorizer authorizerMock = mock(IAuthorizer.class);
-        when(authorizerMock.authorize(user, RESOURCE_TABLE)).thenReturn(Sets.newHashSet(Permission.SELECT, Permission.MODIFY));
-        when(authorizerMock.authorize(user, RESOURCE_KEYSPACE)).thenReturn(Sets.newHashSet(Permission.CREATE));
+        when(authorizerMock.authorize(user, RESOURCE_TABLE)).thenReturn(EnumSet.of(Permission.SELECT, Permission.MODIFY));
+        when(authorizerMock.authorize(user, RESOURCE_KEYSPACE)).thenReturn(EnumSet.of(Permission.CREATE));
         AUTHORIZER.setAuthorizer(authorizerMock);
     }
 

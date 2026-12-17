@@ -55,6 +55,28 @@ public class TestOptionParser
     }
 
     @Test
+    public void withStopOnError() throws ParseException
+    {
+        String[] argv = givenInputOptions("--stop-on-error", "./dir");
+
+        ToolOptions options = parser.parse(argv);
+
+        assertEqualOptions(options, expected()
+                                    .withPath(Paths.get("./dir"))
+                                    .withStopOnError(true));
+    }
+
+    @Test
+    public void stopOnErrorDefaultsToFalse() throws ParseException
+    {
+        String[] argv = givenInputOptions("./dir");
+
+        ToolOptions options = parser.parse(argv);
+
+        assertThat(options.stopOnError()).isFalse();
+    }
+
+    @Test
     public void withFollowAndDirectory() throws ParseException
     {
         String[] argv = givenInputOptions("-f", "./dir");
@@ -398,5 +420,6 @@ public class TestOptionParser
         assertThat(actualOptions.tail()).isEqualTo(expectedOptions.tail());
         assertThat(actualOptions.help()).isEqualTo(expectedOptions.help());
         assertThat(actualOptions.config()).isEqualTo(expectedOptions.config());
+        assertThat(actualOptions.stopOnError()).isEqualTo(expectedOptions.stopOnError());
     }
 }

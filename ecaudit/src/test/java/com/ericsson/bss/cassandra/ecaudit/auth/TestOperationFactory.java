@@ -17,9 +17,10 @@ package com.ericsson.bss.cassandra.ecaudit.auth;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Set;
 
-import com.google.common.collect.Sets;
 import org.junit.Test;
 
 import org.apache.cassandra.auth.Permission;
@@ -31,7 +32,7 @@ public class TestOperationFactory
     @Test
     public void stringSetToEnumSet()
     {
-        Set<String> stringSet = Sets.newHashSet(Arrays.asList("SELECT", "MODIFY"));
+        Set<String> stringSet = new HashSet<>(Arrays.asList("SELECT", "MODIFY"));
         Set<Permission> permissionSet = OperationFactory.toOperationSet(stringSet);
         assertThat(permissionSet).containsExactly(Permission.SELECT, Permission.MODIFY);
     }
@@ -47,7 +48,7 @@ public class TestOperationFactory
     @Test
     public void enumSetToCsv()
     {
-        Set<Permission> enumSet = Sets.immutableEnumSet(Permission.EXECUTE, Permission.ALTER);
+        Set<Permission> enumSet = EnumSet.of(Permission.EXECUTE, Permission.ALTER);
         String csv = OperationFactory.toOperationNameCsv(enumSet);
         assertThat(csv).isEqualTo("ALTER,EXECUTE");
     }

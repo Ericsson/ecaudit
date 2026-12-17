@@ -15,7 +15,7 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.facade;
 
-import com.google.common.annotations.VisibleForTesting;
+import com.ericsson.bss.cassandra.ecaudit.common.annotation.VisibleForTesting;
 
 import com.ericsson.bss.cassandra.ecaudit.LogTimingStrategy;
 import com.ericsson.bss.cassandra.ecaudit.common.record.Status;

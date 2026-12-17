@@ -24,11 +24,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
 
 import org.junit.After;
 import org.junit.AfterClass;
@@ -37,6 +36,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import com.google.common.collect.ImmutableList;
 import com.ericsson.bss.cassandra.ecaudit.auth.ConnectionResource;
 import com.ericsson.bss.cassandra.ecaudit.common.record.AuditOperation;
 import com.ericsson.bss.cassandra.ecaudit.common.record.SimpleAuditOperation;
@@ -95,7 +95,7 @@ public class TestAuditAdapter
     private static final String PREPARED_STATEMENT = "insert into ts.ks (id, value) values (?, ?)";
     private static final MD5Digest PREPARED_STATEMENT_ID = MD5Digest.compute(PREPARED_STATEMENT);
     private static final DataResource RESOURCE = DataResource.table("ks", "tbl");
-    private static final ImmutableSet<Permission> PERMISSIONS = ImmutableSet.of(Permission.SELECT);
+    private static final Set<Permission> PERMISSIONS = Set.of(Permission.SELECT);
     private static final UUID BATCH_ID = UUID.randomUUID();
 
     @Mock
@@ -440,6 +440,7 @@ public class TestAuditAdapter
         assertThat(operation.getOperationString()).isEqualTo("Authentication OK");
     }
 
+    // Cassandra's QueryOptions.getColumnSpecifications() returns a Guava ImmutableList, hence it is used here
     private ImmutableList<ColumnSpecification> createTextColumns(String... columns)
     {
         ImmutableList.Builder<ColumnSpecification> builder = ImmutableList.builder();

@@ -17,10 +17,10 @@ package com.ericsson.bss.cassandra.ecaudit.auth;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-import com.google.common.collect.ImmutableSet;
 
 import org.junit.AfterClass;
 import org.junit.Before;
@@ -78,7 +78,7 @@ public class TestSchemaHelper
 
         InetAddressAndPort localEndpoint = InetAddressAndPort.getByAddress(InetAddress.getLoopbackAddress());
         remoteEndpoint = InetAddressAndPort.getByAddress(InetAddress.getByName("127.0.0.2"));
-        when(mockGossiper.getLiveMembers()).thenReturn(ImmutableSet.of(localEndpoint, remoteEndpoint));
+        when(mockGossiper.getLiveMembers()).thenReturn(Set.of(localEndpoint, remoteEndpoint));
 
         schemaHelper = new SchemaHelper(localEndpoint, mockGossiper, RETRY_INTERVAL_MILLIS);
     }

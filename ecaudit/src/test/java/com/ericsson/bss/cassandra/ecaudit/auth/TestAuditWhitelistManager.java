@@ -20,8 +20,6 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableSet;
 import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Before;
@@ -119,41 +117,41 @@ public class TestAuditWhitelistManager
     @Test
     public void testGrantAtAlter()
     {
-        when(performer.getPermissions(any())).thenReturn(ImmutableSet.of(Permission.AUTHORIZE));
+        when(performer.getPermissions(any())).thenReturn(Set.of(Permission.AUTHORIZE));
         RoleOptions options = createRoleOptions(
                 Collections.singletonMap("grant_audit_whitelist_for_select", "data"));
 
         whitelistManager.alterRoleOption(performer, role, options);
 
         verify(mockWhitelistDataAccess, times(1))
-        .addToWhitelist(eq(role), eq(DataResource.fromName("data")), eq(ImmutableSet.of(Permission.SELECT)));
+        .addToWhitelist(eq(role), eq(DataResource.fromName("data")), eq(Set.of(Permission.SELECT)));
     }
 
     @Test
     public void testGrantLevelTwoResourceAtAlter()
     {
-        when(performer.getPermissions(any())).thenReturn(ImmutableSet.of(Permission.AUTHORIZE));
+        when(performer.getPermissions(any())).thenReturn(Set.of(Permission.AUTHORIZE));
         RoleOptions options = createRoleOptions(
                 Collections.singletonMap("grant_audit_whitelist_for_modify", "data/myks"));
 
         whitelistManager.alterRoleOption(performer, role, options);
 
         verify(mockWhitelistDataAccess, times(1))
-        .addToWhitelist(eq(role), eq(DataResource.fromName("data/myks")), eq(ImmutableSet.of(Permission.MODIFY)));
+        .addToWhitelist(eq(role), eq(DataResource.fromName("data/myks")), eq(Set.of(Permission.MODIFY)));
     }
 
     @Test
     public void testGrantOnGrantBasedResourceAtAlter()
     {
         DataResource dataResource = DataResource.fromName("data/myks");
-        when(performer.getPermissions(eq(dataResource))).thenReturn(ImmutableSet.of(Permission.AUTHORIZE));
+        when(performer.getPermissions(eq(dataResource))).thenReturn(Set.of(Permission.AUTHORIZE));
         RoleOptions options = createRoleOptions(
                 Collections.singletonMap("grant_audit_whitelist_for_modify", "grants/data/myks"));
 
         whitelistManager.alterRoleOption(performer, role, options);
 
         verify(mockWhitelistDataAccess, times(1))
-        .addToWhitelist(eq(role), eq(GrantResource.fromResource(dataResource)), eq(ImmutableSet.of(Permission.MODIFY)));
+        .addToWhitelist(eq(role), eq(GrantResource.fromResource(dataResource)), eq(Set.of(Permission.MODIFY)));
     }
 
     @Test
@@ -176,15 +174,15 @@ public class TestAuditWhitelistManager
         whitelistManager.alterRoleOption(performer, role, options);
 
         verify(mockWhitelistDataAccess, times(1))
-        .addToWhitelist(eq(role), eq(GrantResource.root()), eq(ImmutableSet.of(Permission.MODIFY)));
+        .addToWhitelist(eq(role), eq(GrantResource.root()), eq(Set.of(Permission.MODIFY)));
     }
 
     @Test
     public void testGrantAtAlterIsDenied()
     {
-        when(performer.getPermissions(any())).thenReturn(ImmutableSet.of(Permission.MODIFY, Permission.SELECT));
+        when(performer.getPermissions(any())).thenReturn(Set.of(Permission.MODIFY, Permission.SELECT));
         RoleOptions options = createRoleOptions(
-                ImmutableMap.of("grant_audit_whitelist_for_execute", "connections"));
+                Map.of("grant_audit_whitelist_for_execute", "connections"));
 
         assertThatExceptionOfType(UnauthorizedException.class)
         .isThrownBy(() -> whitelistManager.alterRoleOption(performer, role, options));
@@ -193,20 +191,20 @@ public class TestAuditWhitelistManager
     @Test
     public void testRevokeAtAlter()
     {
-        when(performer.getPermissions(any())).thenReturn(ImmutableSet.of(Permission.AUTHORIZE));
+        when(performer.getPermissions(any())).thenReturn(Set.of(Permission.AUTHORIZE));
         RoleOptions options = createRoleOptions(
                 Collections.singletonMap("revoke_audit_whitelist_for_execute", "connections"));
 
         whitelistManager.alterRoleOption(performer, role, options);
 
         verify(mockWhitelistDataAccess, times(1))
-        .removeFromWhitelist(eq(role), eq(ConnectionResource.fromName("connections")), eq(ImmutableSet.of(Permission.EXECUTE)));
+        .removeFromWhitelist(eq(role), eq(ConnectionResource.fromName("connections")), eq(Set.of(Permission.EXECUTE)));
     }
 
     @Test
     public void testRevokeAtAlterIsDenied()
     {
-        when(performer.getPermissions(any())).thenReturn(ImmutableSet.of(Permission.MODIFY, Permission.SELECT));
+        when(performer.getPermissions(any())).thenReturn(Set.of(Permission.MODIFY, Permission.SELECT));
         RoleOptions options = createRoleOptions(
                 Collections.singletonMap("revoke_audit_whitelist_for_modify", "data"));
 
@@ -256,7 +254,7 @@ public class TestAuditWhitelistManager
     public void testSeveralOperationsAtAlterIsRejected()
     {
         RoleOptions options = createRoleOptions(
-        ImmutableMap.of("grant_audit_whitelist_for_select", "data",
+        Map.of("grant_audit_whitelist_for_select", "data",
                         "grant_audit_whitelist_for_modify", "data"));
 
         assertThatExceptionOfType(InvalidRequestException.class)
@@ -284,7 +282,7 @@ public class TestAuditWhitelistManager
     @Test
     public void testGetWhitelist()
     {
-        Map<IResource, Set<Permission>> daoWhitelist = ImmutableMap.of(DataResource.fromName("data/someks/sometable"), EnumSet.of(Permission.SELECT),
+        Map<IResource, Set<Permission>> daoWhitelist = Map.of(DataResource.fromName("data/someks/sometable"), EnumSet.of(Permission.SELECT),
                                                                             ConnectionResource.fromName("connections"), EnumSet.of(Permission.EXECUTE));
 
         when(mockWhitelistDataAccess.getWhitelist(eq(role)))

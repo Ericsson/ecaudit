@@ -19,8 +19,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableSet;
 
 import org.junit.After;
 import org.junit.AfterClass;
@@ -77,8 +75,8 @@ public class TestAuditRoleManager
     @Before
     public void before()
     {
-        when(mockDecoratedAuthenticator.alterableOptions()).thenReturn(ImmutableSet.of(IRoleManager.Option.PASSWORD));
-        when(mockDecoratedAuthenticator.supportedOptions()).thenReturn(ImmutableSet.of(IRoleManager.Option.LOGIN, IRoleManager.Option.SUPERUSER, IRoleManager.Option.PASSWORD));
+        when(mockDecoratedAuthenticator.alterableOptions()).thenReturn(Set.of(IRoleManager.Option.PASSWORD));
+        when(mockDecoratedAuthenticator.supportedOptions()).thenReturn(Set.of(IRoleManager.Option.LOGIN, IRoleManager.Option.SUPERUSER, IRoleManager.Option.PASSWORD));
 
         auditRoleManager = new AuditRoleManager(mockWrappedRoleManager, mockAuditWhitelistManager, mockAuditAdapter, new AuditAuthenticator(mockDecoratedAuthenticator, mockAuditAdapter));
     }
@@ -290,9 +288,9 @@ public class TestAuditRoleManager
         Set<IResource> actualResources = (Set<IResource>) auditRoleManager.protectedResources();
 
         assertThat(actualResources).containsAll(cassandraResources);
-        assertThat(actualResources).containsAll(ImmutableSet.of(DataResource.table("system_auth", "role_audit_whitelists"),
-                                                                DataResource.table("system_auth", "role_audit_whitelists_v2"),
-                                                                DataResource.table("system_ecaudit", "role_audit_whitelists_v2")));
+        assertThat(actualResources).containsAll(Set.of(DataResource.table("system_auth", "role_audit_whitelists"),
+                                                       DataResource.table("system_auth", "role_audit_whitelists_v2"),
+                                                       DataResource.table("system_ecaudit", "role_audit_whitelists_v2")));
         assertThat(actualResources).hasSize(cassandraResources.size() + 3);
     }
 
@@ -308,7 +306,7 @@ public class TestAuditRoleManager
     {
         RoleResource otherRole = mock(RoleResource.class);
 
-        Set<RoleResource> expectedRoles = ImmutableSet.of(role, otherRole);
+        Set<RoleResource> expectedRoles = Set.of(role, otherRole);
         when(roleManager.getRoles(eq(role), anyBoolean())).thenReturn(expectedRoles);
         when(roleManager.getAllRoles()).thenReturn(expectedRoles);
 
@@ -317,7 +315,7 @@ public class TestAuditRoleManager
 
     private Map<String, String> givenWhitelistManagerHasRoleWithOptions(AuditWhitelistManager auditWhitelistManager, RoleResource role)
     {
-        Map<String, String> expectedOptions = ImmutableMap.of("optionKey", "optionValue");
+        Map<String, String> expectedOptions = Map.of("optionKey", "optionValue");
         when(auditWhitelistManager.getRoleWhitelist(eq(role))).thenReturn(expectedOptions);
 
         return expectedOptions;
@@ -325,7 +323,7 @@ public class TestAuditRoleManager
 
     private Set<IResource> givenProtectedCassandraResources(IRoleManager roleManager)
     {
-        Set<IResource> cassandraResources = ImmutableSet.of(DataResource.table("ks", "tbl"));
+        Set<IResource> cassandraResources = Set.of(DataResource.table("ks", "tbl"));
         doReturn(cassandraResources).when(roleManager).protectedResources();
         return cassandraResources;
     }

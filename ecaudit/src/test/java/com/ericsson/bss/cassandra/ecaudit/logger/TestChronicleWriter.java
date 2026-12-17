@@ -19,7 +19,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import com.google.common.util.concurrent.Uninterruptibles;
 import com.ericsson.bss.cassandra.ecaudit.test.mode.ClientInitializer;
 import org.junit.After;
 import org.junit.AfterClass;
@@ -157,7 +156,7 @@ public class TestChronicleWriter
         // On a loaded machine the writer thread may deliver the interrupt after close() has stopped waiting for it.
         // Wait until it has been delivered (this keeps the interrupt flag set), then read and clear the flag so it
         // cannot leak into the verifications below or into other tests.
-        assertThat(Uninterruptibles.awaitUninterruptibly(testThreadInterrupted, WAIT_LIMIT_MILLIS, TimeUnit.MILLISECONDS)).isTrue();
+        assertThat(awaitUninterruptibly(testThreadInterrupted, WAIT_LIMIT_MILLIS, TimeUnit.MILLISECONDS)).isTrue();
         boolean interrupted = Thread.interrupted();
 
         verify(mockAppender).writeDocument(eq(marshallable));
@@ -264,5 +263,38 @@ public class TestChronicleWriter
         writer.close();
 
         verify(mockChronicleQueue, times(1)).close();
+    }
+
+    /**
+     * Waits for the latch without being aborted by an interrupt. The interrupt status of the thread is preserved,
+     * i.e. it is set again before returning if the thread was interrupted while waiting (or was already interrupted).
+     */
+    private static boolean awaitUninterruptibly(CountDownLatch latch, long timeout, TimeUnit unit)
+    {
+        boolean interrupted = false;
+        try
+        {
+            long remainingNanos = unit.toNanos(timeout);
+            long end = System.nanoTime() + remainingNanos;
+            while (true)
+            {
+                try
+                {
+                    return latch.await(remainingNanos, TimeUnit.NANOSECONDS);
+                }
+                catch (InterruptedException e)
+                {
+                    interrupted = true;
+                    remainingNanos = end - System.nanoTime();
+                }
+            }
+        }
+        finally
+        {
+            if (interrupted)
+            {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 }

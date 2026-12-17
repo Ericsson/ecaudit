@@ -18,6 +18,8 @@ package com.ericsson.bss.cassandra.ecaudit.eclog;
 import java.util.function.Consumer;
 
 import org.apache.commons.cli.ParseException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import net.openhft.chronicle.core.Jvm;
 import net.openhft.chronicle.core.onoes.ExceptionHandler;
@@ -25,6 +27,9 @@ import net.openhft.chronicle.core.onoes.ThreadLocalisedExceptionHandler;
 
 public final class EcLog
 {
+    private static final Logger LOG = LoggerFactory.getLogger(EcLog.class);
+    private static final int STOP_ON_ERROR_EXIT_CODE = 3;
+
     private EcLog()
     {
         // Main class
@@ -38,8 +43,31 @@ public final class EcLog
 
         QueueReader queueReader = new QueueReader(toolOptions);
 
+        // Report the skipped records on exit, including on Ctrl-C in follow mode, which never returns on its own
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> reportSkippedRecords(queueReader)));
+
         LogPrinter logPrinter = new LogPrinter(toolOptions);
-        logPrinter.print(queueReader);
+        try
+        {
+            logPrinter.print(queueReader);
+        }
+        catch (UndecodableRecordException e)
+        {
+            if (LOG.isErrorEnabled())
+            {
+                LOG.error("Audit record could not be read: {}", e.getCause().getMessage());
+            }
+            System.exit(STOP_ON_ERROR_EXIT_CODE);
+        }
+    }
+
+    private static void reportSkippedRecords(QueueReader queueReader)
+    {
+        long skipped = queueReader.skippedRecords();
+        if (skipped > 0 && LOG.isWarnEnabled())
+        {
+            LOG.warn("Skipped {} audit record(s) that could not be read", skipped);
+        }
     }
 
     private static ToolOptions getToolOptions(String... argv)
