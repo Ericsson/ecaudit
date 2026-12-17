@@ -18,11 +18,12 @@ package com.ericsson.bss.cassandra.ecaudit.logger;
 import java.net.InetSocketAddress;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
 
-import com.google.common.annotations.VisibleForTesting;
-import com.google.common.collect.ImmutableMap;
+import com.ericsson.bss.cassandra.ecaudit.common.annotation.VisibleForTesting;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -90,18 +91,18 @@ public class Slf4jAuditLogger implements AuditLogger
 
     static Map<String, Function<AuditEntry, Object>> getAvailableFieldFunctionMap(Slf4jAuditLoggerConfig auditConfig)
     {
-        return ImmutableMap.<String, Function<AuditEntry, Object>>builder()
-               .put("CLIENT_IP", entry -> entry.getClientAddress().getAddress().getHostAddress())
-               .put("CLIENT_PORT", entry -> getPortOrNull(entry.getClientAddress()))
-               .put("COORDINATOR_IP", entry -> entry.getCoordinatorAddress().getHostAddress())
-               .put("USER", entry -> sanitize(entry.getUser(), auditConfig))
-               .put("BATCH_ID", entry -> entry.getBatchId().orElse(null))
-               .put("STATUS", AuditEntry::getStatus)
-               .put("OPERATION", entry -> sanitize(entry.getOperation().getOperationString(), auditConfig))
-               .put("OPERATION_NAKED", entry -> sanitize(entry.getOperation().getNakedOperationString(), auditConfig))
-               .put("TIMESTAMP", getTimeFunction(auditConfig))
-               .put("SUBJECT", entry -> entry.getSubject().map(s -> sanitize(s, auditConfig)).orElse(null))
-               .build();
+        Map<String, Function<AuditEntry, Object>> functions = new LinkedHashMap<>();
+        functions.put("CLIENT_IP", entry -> entry.getClientAddress().getAddress().getHostAddress());
+        functions.put("CLIENT_PORT", entry -> getPortOrNull(entry.getClientAddress()));
+        functions.put("COORDINATOR_IP", entry -> entry.getCoordinatorAddress().getHostAddress());
+        functions.put("USER", entry -> sanitize(entry.getUser(), auditConfig));
+        functions.put("BATCH_ID", entry -> entry.getBatchId().orElse(null));
+        functions.put("STATUS", AuditEntry::getStatus);
+        functions.put("OPERATION", entry -> sanitize(entry.getOperation().getOperationString(), auditConfig));
+        functions.put("OPERATION_NAKED", entry -> sanitize(entry.getOperation().getNakedOperationString(), auditConfig));
+        functions.put("TIMESTAMP", getTimeFunction(auditConfig));
+        functions.put("SUBJECT", entry -> entry.getSubject().map(s -> sanitize(s, auditConfig)).orElse(null));
+        return Collections.unmodifiableMap(functions);
     }
 
     private static String sanitize(String input, Slf4jAuditLoggerConfig auditConfig)

@@ -21,8 +21,6 @@ import java.util.Set;
 import org.apache.cassandra.auth.IResource;
 import org.apache.cassandra.auth.Permission;
 
-import static com.google.common.base.Preconditions.checkNotNull;
-
 /**
  * IResource implementation representing a grant on the wrapped resource.
  * <p>
@@ -49,7 +47,7 @@ public final class GrantResource implements IResource
      */
     public static GrantResource fromResource(IResource resource)
     {
-        return new GrantResource(checkNotNull(resource));
+        return new GrantResource(Objects.requireNonNull(resource));
     }
 
     IResource getWrappedResource()

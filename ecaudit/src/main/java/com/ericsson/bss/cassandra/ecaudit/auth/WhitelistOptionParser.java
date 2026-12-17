@@ -18,8 +18,6 @@ package com.ericsson.bss.cassandra.ecaudit.auth;
 import java.util.Set;
 import java.util.Locale;
 
-import com.google.common.collect.ImmutableSet;
-
 import com.ericsson.bss.cassandra.ecaudit.utils.Exceptions;
 import org.apache.cassandra.auth.IResource;
 import org.apache.cassandra.auth.Permission;
@@ -71,7 +69,7 @@ class WhitelistOptionParser
 
         try
         {
-            return ImmutableSet.of(Permission.valueOf(operationString));
+            return Set.of(Permission.valueOf(operationString));
         }
         catch (IllegalArgumentException e)
         {

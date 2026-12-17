@@ -15,6 +15,8 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.obfuscator;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -25,8 +27,6 @@ import org.apache.cassandra.auth.RoleResource;
 
 import com.ericsson.bss.cassandra.ecaudit.entry.AuditEntry;
 import com.ericsson.bss.cassandra.ecaudit.common.record.SimpleAuditOperation;
-import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Sets;
 
 /**
  * Implements an {@link AuditObfuscator} that obfuscated passwords,
@@ -42,7 +42,7 @@ public class PasswordObfuscator implements AuditObfuscator
     private static final Pattern PASSWORD_PATTERN =
             Pattern.compile(".*password\\s*=?\\s*'(?<password>[^\\s]+)'.*", PATTERN_FLAGS);
 
-    private static final Set<Permission> PASSWORD_PERMISSIONS = ImmutableSet.of(Permission.CREATE, Permission.ALTER);
+    private static final Set<Permission> PASSWORD_PERMISSIONS = Collections.unmodifiableSet(EnumSet.of(Permission.CREATE, Permission.ALTER));
 
     @Override
     public AuditEntry obfuscate(AuditEntry entry)
@@ -78,7 +78,7 @@ public class PasswordObfuscator implements AuditObfuscator
 
     private boolean isPasswordPermission(Set<Permission> permissions)
     {
-        return !Sets.intersection(permissions, PASSWORD_PERMISSIONS).isEmpty();
+        return !Collections.disjoint(permissions, PASSWORD_PERMISSIONS);
     }
 
     /**

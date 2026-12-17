@@ -21,7 +21,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import com.google.common.collect.ImmutableSet;
 import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Before;
@@ -118,7 +117,7 @@ public class TestAuditAuthenticator
     @Test
     public void testProtectedResourcesAreProperlyDelegated()
     {
-        Set<? extends IResource> expectedResources = ImmutableSet.of(mock(IResource.class));
+        Set<? extends IResource> expectedResources = Set.of(mock(IResource.class));
         when(mockAuthenticator.protectedResources()).thenReturn((Set) expectedResources);
 
         assertThat(auditAuthenticator.protectedResources()).isEqualTo(expectedResources);
@@ -147,8 +146,8 @@ public class TestAuditAuthenticator
     @Test
     public void testDelegatedOptions()
     {
-        Set<IRoleManager.Option> expectedAlterableOptions = ImmutableSet.of(IRoleManager.Option.OPTIONS, IRoleManager.Option.SUPERUSER);
-        Set<IRoleManager.Option> expectedSupportedOptions = ImmutableSet.of(IRoleManager.Option.OPTIONS, IRoleManager.Option.PASSWORD, IRoleManager.Option.LOGIN);
+        Set<IRoleManager.Option> expectedAlterableOptions = Set.of(IRoleManager.Option.OPTIONS, IRoleManager.Option.SUPERUSER);
+        Set<IRoleManager.Option> expectedSupportedOptions = Set.of(IRoleManager.Option.OPTIONS, IRoleManager.Option.PASSWORD, IRoleManager.Option.LOGIN);
 
         when(mockAuthenticator.alterableOptions()).thenReturn(expectedAlterableOptions);
         when(mockAuthenticator.supportedOptions()).thenReturn(expectedSupportedOptions);

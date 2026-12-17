@@ -17,7 +17,7 @@ package com.ericsson.bss.cassandra.ecaudit.config;
 
 import java.util.List;
 
-import com.google.common.annotations.VisibleForTesting;
+import com.ericsson.bss.cassandra.ecaudit.common.annotation.VisibleForTesting;
 
 import org.apache.cassandra.config.ParameterizedClass;
 import org.apache.cassandra.exceptions.ConfigurationException;

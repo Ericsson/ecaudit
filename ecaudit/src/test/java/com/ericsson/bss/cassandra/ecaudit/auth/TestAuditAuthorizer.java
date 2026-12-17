@@ -18,7 +18,6 @@ package com.ericsson.bss.cassandra.ecaudit.auth;
 import java.util.HashSet;
 import java.util.Set;
 
-import com.google.common.collect.ImmutableSet;
 import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Before;
@@ -225,21 +224,21 @@ public class TestAuditAuthorizer
 
     private Set<Permission> givenAuthorizedPermission(IAuthorizer authorizer, IResource resource)
     {
-        Set<Permission> permissions = ImmutableSet.of(Permission.SELECT, Permission.MODIFY);
+        Set<Permission> permissions = Set.of(Permission.SELECT, Permission.MODIFY);
         when(authorizer.authorize(eq(mockPerformer), eq(resource))).thenReturn(permissions);
         return permissions;
     }
 
     private Set<PermissionDetails> givenPermissionDetails(IAuthorizer authorizer)
     {
-        Set<PermissionDetails> details = ImmutableSet.of(new PermissionDetails("pelle", mockResource, Permission.SELECT));
+        Set<PermissionDetails> details = Set.of(new PermissionDetails("pelle", mockResource, Permission.SELECT));
         when(authorizer.list(eq(mockPerformer), eq(permissions), eq(mockResource), eq(mockRole))).thenReturn(details);
         return details;
     }
 
     private Set<IResource> givenProtectedCassandraResources(IAuthorizer authorizer)
     {
-        Set<IResource> cassandraResources = ImmutableSet.of(DataResource.table("ks", "tbl"));
+        Set<IResource> cassandraResources = Set.of(DataResource.table("ks", "tbl"));
         doReturn(cassandraResources).when(authorizer).protectedResources();
         return cassandraResources;
     }

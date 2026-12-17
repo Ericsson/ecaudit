@@ -175,6 +175,7 @@ public class TestPreparedAuditOperation
         return rawValues;
     }
 
+    // Cassandra's QueryOptions.getColumnSpecifications() returns a Guava ImmutableList, hence it is used here
     private ImmutableList<ColumnSpecification> createTextColumns(String... columns)
     {
         ImmutableList.Builder<ColumnSpecification> builder = ImmutableList.builder();

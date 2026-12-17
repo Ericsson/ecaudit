@@ -98,7 +98,7 @@ public class CassandraDaemonForAuditTest // NOSONAR
     {
         randomizePorts();
 
-        tempDir = com.google.common.io.Files.createTempDir();
+        tempDir = Files.createTempDirectory("ecaudit").toFile();
         tempDir.deleteOnExit();
         Files.createDirectory(getAuditDirectory());
 

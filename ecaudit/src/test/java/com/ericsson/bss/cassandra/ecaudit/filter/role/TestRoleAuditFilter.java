@@ -17,14 +17,15 @@ package com.ericsson.bss.cassandra.ecaudit.filter.role;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletionException;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
-import com.google.common.util.concurrent.UncheckedExecutionException;
 import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -90,7 +91,7 @@ public class TestRoleAuditFilter
     {
         filter = new RoleAuditFilter(getRolesFunctionMock, whitelistDataAccessMock, auditFilterAuthorizerMock);
 
-        whitelistMap = Maps.newHashMap();
+        whitelistMap = new HashMap<>();
         when(whitelistDataAccessMock.getWhitelist(any(RoleResource.class)))
         .thenAnswer((invocation) -> {
             RoleResource roleResource = invocation.getArgument(0);
@@ -152,7 +153,7 @@ public class TestRoleAuditFilter
         givenRoleIsWhitelisted("primary", Permission.SELECT, DataResource.fromName("data/ks/tbl"));
         givenRoleIsWhitelisted("primary", Permission.MODIFY, DataResource.fromName("data/ks/tbl"));
         givenRolesOfRequest("primary", "inherited");
-        AuditEntry auditEntry = givenAuditEntry(Sets.newHashSet(Permission.SELECT, Permission.MODIFY), DataResource.fromName("data/ks/tbl"));
+        AuditEntry auditEntry = givenAuditEntry(EnumSet.of(Permission.SELECT, Permission.MODIFY), DataResource.fromName("data/ks/tbl"));
 
         assertThat(filter.isWhitelisted(auditEntry)).isTrue();
     }
@@ -184,7 +185,7 @@ public class TestRoleAuditFilter
         givenRoleIsWhitelisted("primary", Permission.SELECT, DataResource.fromName("data/ks/tbl"));
         givenRoleIsWhitelisted("inherited", Permission.MODIFY, DataResource.fromName("data/ks/tbl"));
         givenRolesOfRequest("primary", "inherited");
-        AuditEntry auditEntry = givenAuditEntry(Sets.newHashSet(Permission.SELECT, Permission.MODIFY), DataResource.fromName("data/ks/tbl"));
+        AuditEntry auditEntry = givenAuditEntry(EnumSet.of(Permission.SELECT, Permission.MODIFY), DataResource.fromName("data/ks/tbl"));
 
         assertThat(filter.isWhitelisted(auditEntry)).isTrue();
     }
@@ -241,7 +242,7 @@ public class TestRoleAuditFilter
     public void uncheckedExceptionIsUnwrapped()
     {
         when(getRolesFunctionMock.apply(any(RoleResource.class)))
-        .thenThrow(new UncheckedExecutionException(new RuntimeException(new ReadTimeoutException(ConsistencyLevel.QUORUM, 1, 1, false))));
+        .thenThrow(new CompletionException(new RuntimeException(new ReadTimeoutException(ConsistencyLevel.QUORUM, 1, 1, false))));
         AuditEntry auditEntry = givenAuditEntry(Collections.singleton(Permission.SELECT), DataResource.fromName("data/ks/tbl"));
 
         assertThatExceptionOfType(ReadTimeoutException.class)
@@ -252,7 +253,7 @@ public class TestRoleAuditFilter
     public void unavailableExceptionIsNotWhitelisted()
     {
         when(getRolesFunctionMock.apply(any(RoleResource.class)))
-        .thenThrow(new UncheckedExecutionException(new RuntimeException(UnavailableException.create(ConsistencyLevel.QUORUM, 2, 1))));
+        .thenThrow(new CompletionException(new RuntimeException(UnavailableException.create(ConsistencyLevel.QUORUM, 2, 1))));
         AuditEntry auditEntry = givenAuditEntry(Collections.singleton(Permission.SELECT), DataResource.fromName("data/ks/tbl"));
 
         assertThat(filter.isWhitelisted(auditEntry)).isFalse();
@@ -274,14 +275,14 @@ public class TestRoleAuditFilter
 
     private Map<IResource, Set<Permission>> createOrExtend(Map<IResource, Set<Permission>> operWl, Permission operation, IResource resource)
     {
-        Map<IResource, Set<Permission>> newPermissionWhitelist = operWl != null ? operWl : Maps.newHashMap();
+        Map<IResource, Set<Permission>> newPermissionWhitelist = operWl != null ? operWl : new HashMap<>();
         newPermissionWhitelist.compute(resource, (res, oper) -> createOrExtend(oper, operation));
         return newPermissionWhitelist;
     }
 
     private Set<Permission> createOrExtend(Set<Permission> permissions, Permission permission)
     {
-        Set<Permission> newPermissionSet = permissions != null ? permissions : Sets.newHashSet();
+        Set<Permission> newPermissionSet = permissions != null ? permissions : new HashSet<>();
         newPermissionSet.add(permission);
         return newPermissionSet;
     }

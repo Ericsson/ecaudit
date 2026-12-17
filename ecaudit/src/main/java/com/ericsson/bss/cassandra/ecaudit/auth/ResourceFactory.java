@@ -20,7 +20,6 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import com.google.common.base.Preconditions;
 import org.apache.commons.lang3.StringUtils;
 
 import org.apache.cassandra.auth.DataResource;
@@ -88,7 +87,7 @@ final class ResourceFactory
                     return GrantResource.root();
                 }
                 String wrappedResourceName = parts[1];
-                Preconditions.checkArgument(!wrappedResourceName.startsWith(GRANT_ROOT), "Invalid resource type: %s, recursive grants not allowed", resourceName);
+                validateNotRecursiveGrant(wrappedResourceName, resourceName);
                 IResource wrappedResource = toResource(wrappedResourceName);
                 return GrantResource.fromResource(wrappedResource);
             default:
@@ -116,6 +115,14 @@ final class ResourceFactory
         if (roleResource.hasParent() && isInvalidName(roleResource.getRoleName()))
         {
             throw new IllegalArgumentException(String.format("\"%s\" is not a valid role name", roleResource.getRoleName()));
+        }
+    }
+
+    private static void validateNotRecursiveGrant(String wrappedResourceName, String resourceName)
+    {
+        if (wrappedResourceName.startsWith(GRANT_ROOT))
+        {
+            throw new IllegalArgumentException("Invalid resource type: " + resourceName + ", recursive grants not allowed");
         }
     }
 

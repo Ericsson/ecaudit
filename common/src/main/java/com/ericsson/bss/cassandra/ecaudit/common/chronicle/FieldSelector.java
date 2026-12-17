@@ -18,7 +18,7 @@ package com.ericsson.bss.cassandra.ecaudit.common.chronicle;
 import java.util.List;
 import java.util.Locale;
 
-import com.google.common.annotations.VisibleForTesting;
+import com.ericsson.bss.cassandra.ecaudit.common.annotation.VisibleForTesting;
 
 public final class FieldSelector
 {

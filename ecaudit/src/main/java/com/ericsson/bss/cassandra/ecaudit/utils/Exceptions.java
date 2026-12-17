@@ -28,7 +28,7 @@ public final class Exceptions
      * Try to find a CassandraException which is wrapped in a generic RuntimeException.
      *
      * This is useful for instance when cache updates fail asynchronously
-     * with a RuntimeException or an UncheckedExecutionException
+     * with a RuntimeException or a CompletionException
      * that is wrapping a CassandraException which we really want to propagate back to the client.
      *
      * The unwrapping procedure will cause valuable back trace to be lost,
