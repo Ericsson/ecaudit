@@ -39,7 +39,6 @@
 
     <rule ref="category/java/errorprone.xml">
         <exclude name="AvoidLiteralsInIfCondition" />
-        <exclude name="UseLocaleWithCaseConversions" />
         <exclude name="AvoidFieldNameMatchingMethodName" />
     </rule>
 
