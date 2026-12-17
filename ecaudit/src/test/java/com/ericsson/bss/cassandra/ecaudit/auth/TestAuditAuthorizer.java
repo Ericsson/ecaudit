@@ -15,6 +15,7 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.auth;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -135,6 +136,18 @@ public class TestAuditAuthorizer
 
         assertThat(actualPermissions).containsAll(expectedPermissions);
         assertThat(actualPermissions).contains(Permission.ALTER);
+        verify(mockAuthorizer).authorize(eq(mockPerformer), eq(roleResource));
+    }
+
+    @Test
+    public void testRoleInstanceAuthorizeWithEmptyPermissions()
+    {
+        RoleResource roleResource = RoleResource.role("bob");
+        when(mockAuthorizer.authorize(eq(mockPerformer), eq(roleResource))).thenReturn(Collections.emptySet());
+
+        Set<Permission> actualPermissions = authorizer.authorize(mockPerformer, roleResource);
+
+        assertThat(actualPermissions).containsExactly(Permission.ALTER);
         verify(mockAuthorizer).authorize(eq(mockPerformer), eq(roleResource));
     }
 
