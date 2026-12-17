@@ -15,10 +15,10 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.entry.factory;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-
-import com.google.common.collect.ImmutableSet;
 
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.slf4j.Logger;
@@ -88,22 +88,22 @@ public class AuditEntryBuilderFactory
     // created in this factory. They should stay immutable since the {@link AuditEntry} type and its builder
     // doesn't make copies of the sets.
     private static final Set<Permission> ALL_PERMISSIONS = Permission.ALL;
-    private static final Set<Permission> USE_PERMISSIONS = ImmutableSet.of(Permission.CREATE,
-                                                                           Permission.ALTER,
-                                                                           Permission.DROP,
-                                                                           Permission.SELECT,
-                                                                           Permission.MODIFY,
-                                                                           Permission.AUTHORIZE);
-    private static final Set<Permission> SELECT_PERMISSIONS = ImmutableSet.of(Permission.SELECT);
-    private static final Set<Permission> MODIFY_PERMISSIONS = ImmutableSet.of(Permission.MODIFY);
-    private static final Set<Permission> CAS_PERMISSIONS = ImmutableSet.of(Permission.SELECT,
-                                                                           Permission.MODIFY);
-    private static final Set<Permission> EXECUTE_PERMISSIONS = ImmutableSet.of(Permission.EXECUTE);
-    private static final Set<Permission> CREATE_PERMISSIONS = ImmutableSet.of(Permission.CREATE);
-    private static final Set<Permission> ALTER_PERMISSIONS = ImmutableSet.of(Permission.ALTER);
-    private static final Set<Permission> DROP_PERMISSIONS = ImmutableSet.of(Permission.DROP);
-    private static final Set<Permission> DESCRIBE_PERMISSIONS = ImmutableSet.of(Permission.DESCRIBE);
-    private static final Set<Permission> AUTHORIZE_PERMISSIONS = ImmutableSet.of(Permission.AUTHORIZE);
+    private static final Set<Permission> USE_PERMISSIONS = immutableEnumSet(Permission.CREATE,
+                                                                            Permission.ALTER,
+                                                                            Permission.DROP,
+                                                                            Permission.SELECT,
+                                                                            Permission.MODIFY,
+                                                                            Permission.AUTHORIZE);
+    private static final Set<Permission> SELECT_PERMISSIONS = immutableEnumSet(Permission.SELECT);
+    private static final Set<Permission> MODIFY_PERMISSIONS = immutableEnumSet(Permission.MODIFY);
+    private static final Set<Permission> CAS_PERMISSIONS = immutableEnumSet(Permission.SELECT,
+                                                                            Permission.MODIFY);
+    private static final Set<Permission> EXECUTE_PERMISSIONS = immutableEnumSet(Permission.EXECUTE);
+    private static final Set<Permission> CREATE_PERMISSIONS = immutableEnumSet(Permission.CREATE);
+    private static final Set<Permission> ALTER_PERMISSIONS = immutableEnumSet(Permission.ALTER);
+    private static final Set<Permission> DROP_PERMISSIONS = immutableEnumSet(Permission.DROP);
+    private static final Set<Permission> DESCRIBE_PERMISSIONS = immutableEnumSet(Permission.DESCRIBE);
+    private static final Set<Permission> AUTHORIZE_PERMISSIONS = immutableEnumSet(Permission.AUTHORIZE);
 
     private final StatementResourceAdapter statementResourceAdapter = new StatementResourceAdapter();
 
@@ -1038,5 +1038,10 @@ public class AuditEntryBuilderFactory
         return AuditEntry.newBuilder()
                          .permissions(ALL_PERMISSIONS)
                          .resource(DataResource.root());
+    }
+
+    private static Set<Permission> immutableEnumSet(Permission first, Permission... rest)
+    {
+        return Collections.unmodifiableSet(EnumSet.of(first, rest));
     }
 }

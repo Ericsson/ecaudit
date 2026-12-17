@@ -16,11 +16,11 @@
 package com.ericsson.bss.cassandra.ecaudit.filter.role;
 
 import java.util.Collections;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
-import com.google.common.annotations.VisibleForTesting;
-import com.google.common.util.concurrent.UncheckedExecutionException;
+import com.ericsson.bss.cassandra.ecaudit.common.annotation.VisibleForTesting;
 import com.ericsson.bss.cassandra.ecaudit.config.AuditConfig;
 
 import org.apache.cassandra.auth.AuthCache;
@@ -61,7 +61,7 @@ public class RoleAuditFilterCache extends AuthCache<RoleAuditFilterCacheKey, Boo
         {
             // The call to get() may throw ExecutionException in version 3.11.4 and older
             // We're catching Exception here to remain compatible with those older versions
-            throw new UncheckedExecutionException(e);
+            throw new CompletionException(e);
         }
     }
 }

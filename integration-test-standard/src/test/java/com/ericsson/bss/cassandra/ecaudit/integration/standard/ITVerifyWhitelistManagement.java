@@ -15,11 +15,11 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.integration.standard;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import com.google.common.base.Splitter;
 import org.apache.cassandra.auth.CassandraRoleManager;
 import org.junit.After;
 import org.junit.AfterClass;
@@ -392,7 +392,7 @@ public class ITVerifyWhitelistManagement
         assertThat(optionsMap).containsKey(expectedKey);
 
         String operationsString = optionsMap.get(expectedKey);
-        List<String> operations = Splitter.on(",").trimResults().splitToList(operationsString);
+        List<String> operations = Arrays.stream(operationsString.split(",")).map(String::trim).collect(Collectors.toList());
         assertThat(operations).hasSameElementsAs(expectedOperations);
     }
 }

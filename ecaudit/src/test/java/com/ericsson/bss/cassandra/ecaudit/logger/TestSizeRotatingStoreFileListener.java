@@ -41,9 +41,9 @@ public class TestSizeRotatingStoreFileListener
     private SizeRotatingStoreFileListener storeFileListener;
 
     @Before
-    public void before()
+    public void before() throws IOException
     {
-        tempDir = com.google.common.io.Files.createTempDir();
+        tempDir = Files.createTempDirectory("ecaudit").toFile();
         tempDir.deleteOnExit();
     }
 

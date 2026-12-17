@@ -23,7 +23,6 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 
-import com.google.common.collect.ImmutableMap;
 import org.junit.Test;
 
 import org.apache.cassandra.exceptions.ConfigurationException;
@@ -47,7 +46,7 @@ public class TestSlf4jAuditLoggerConfig
     @Test
     public void testGetTimeFormatterWithFormatAndZoneConfigured()
     {
-        Map<String, String> options = ImmutableMap.of("time_format", "yyyy-MM-dd HH:mm:ss.SSSZ",
+        Map<String, String> options = Map.of("time_format", "yyyy-MM-dd HH:mm:ss.SSSZ",
                                                       "time_zone", "Europe/Stockholm");
 
         Slf4jAuditLoggerConfig auditConfig = new Slf4jAuditLoggerConfig(options);
@@ -60,7 +59,7 @@ public class TestSlf4jAuditLoggerConfig
     @Test
     public void testGetTimeFormatterWithoutZoneConfiguredGetSystemDefault()
     {
-        Map<String, String> options = ImmutableMap.of("time_format", "yyyy");
+        Map<String, String> options = Map.of("time_format", "yyyy");
 
         Slf4jAuditLoggerConfig auditConfig = new Slf4jAuditLoggerConfig(options);
 
@@ -71,7 +70,7 @@ public class TestSlf4jAuditLoggerConfig
     @Test
     public void testGetTimeFormatterWithoutFormatConfiguredIsEmpty()
     {
-        Map<String, String> options = ImmutableMap.of("time_zone", "Europe/Stockholm");
+        Map<String, String> options = Map.of("time_zone", "Europe/Stockholm");
 
         Slf4jAuditLoggerConfig auditConfig = new Slf4jAuditLoggerConfig(options);
 
@@ -82,7 +81,7 @@ public class TestSlf4jAuditLoggerConfig
     @Test
     public void testGetTimeFormatterThrowsExceptionWhenFaultyTimePattern()
     {
-        Map<String, String> options = ImmutableMap.of("time_format", "]NOK[",
+        Map<String, String> options = Map.of("time_format", "]NOK[",
                                                       "time_zone", "Europe/Stockholm");
 
         assertThatExceptionOfType(ConfigurationException.class)
@@ -95,7 +94,7 @@ public class TestSlf4jAuditLoggerConfig
     @Test
     public void testGetTimeFormatterThrowsExceptionWhenFaultyTimeZone()
     {
-        Map<String, String> options = ImmutableMap.of("time_format", "yyyy-MM-dd HH:mm:ss.SSSZ",
+        Map<String, String> options = Map.of("time_format", "yyyy-MM-dd HH:mm:ss.SSSZ",
                                                       "time_zone", "DoesNotExist");
 
         assertThatExceptionOfType(ConfigurationException.class)

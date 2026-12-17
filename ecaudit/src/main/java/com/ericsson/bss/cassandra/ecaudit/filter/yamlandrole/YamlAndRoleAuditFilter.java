@@ -15,7 +15,7 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.filter.yamlandrole;
 
-import com.google.common.annotations.VisibleForTesting;
+import com.ericsson.bss.cassandra.ecaudit.common.annotation.VisibleForTesting;
 
 import com.ericsson.bss.cassandra.ecaudit.config.AuditConfig;
 import com.ericsson.bss.cassandra.ecaudit.entry.AuditEntry;

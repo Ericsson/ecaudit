@@ -17,7 +17,6 @@ package com.ericsson.bss.cassandra.ecaudit.auth;
 
 import java.util.Set;
 
-import com.google.common.collect.ImmutableSet;
 import org.junit.Test;
 
 import org.apache.cassandra.auth.DataResource;
@@ -205,15 +204,15 @@ public class TestResourceFactory
     @Test
     public void testStringArrayToResourceSet()
     {
-        Set<IResource> expectedResourceSet = ImmutableSet.of(ConnectionResource.fromName("connections"), DataResource.fromName("data/ks"));
+        Set<IResource> expectedResourceSet = Set.of(ConnectionResource.fromName("connections"), DataResource.fromName("data/ks"));
         assertThat(ResourceFactory.toResourceSet("connections", "data/ks")).isEqualTo(expectedResourceSet);
     }
 
     @Test
     public void testStringSetToResourceSet()
     {
-        Set<IResource> expectedResourceSet = ImmutableSet.of(ConnectionResource.fromName("connections"), DataResource.fromName("data/ks"));
-        assertThat(ResourceFactory.toResourceSet(ImmutableSet.of("connections", "data/ks"))).isEqualTo(expectedResourceSet);
+        Set<IResource> expectedResourceSet = Set.of(ConnectionResource.fromName("connections"), DataResource.fromName("data/ks"));
+        assertThat(ResourceFactory.toResourceSet(Set.of("connections", "data/ks"))).isEqualTo(expectedResourceSet);
     }
 
     @Test

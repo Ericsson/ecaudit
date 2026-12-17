@@ -15,10 +15,10 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.auth;
 
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
-
-import com.google.common.base.Objects;
-import com.google.common.collect.Sets;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cassandra.auth.IResource;
@@ -42,8 +42,8 @@ public final class ConnectionResource implements IResource, Comparable<Connectio
     }
 
     // permissions which may be granted on the root level resource where EXECUTE represent "connect"
-    private static final Set<Permission> ROOT_LEVEL_PERMISSIONS = Sets.immutableEnumSet(Permission.AUTHORIZE,
-            Permission.EXECUTE);
+    private static final Set<Permission> ROOT_LEVEL_PERMISSIONS = Collections.unmodifiableSet(EnumSet.of(Permission.AUTHORIZE,
+            Permission.EXECUTE));
 
     private static final String ROOT_NAME = "connections";
     private static final ConnectionResource ROOT_RESOURCE = new ConnectionResource();
@@ -146,12 +146,12 @@ public final class ConnectionResource implements IResource, Comparable<Connectio
 
         ConnectionResource cs = (ConnectionResource) o;
 
-        return Objects.equal(level, cs.level) && Objects.equal(name, cs.name);
+        return Objects.equals(level, cs.level) && Objects.equals(name, cs.name);
     }
 
     @Override
     public int hashCode()
     {
-        return Objects.hashCode(level, name);
+        return Objects.hash(level, name);
     }
 }
