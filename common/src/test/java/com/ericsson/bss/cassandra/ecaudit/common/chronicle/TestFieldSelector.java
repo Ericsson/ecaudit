@@ -16,6 +16,7 @@
 package com.ericsson.bss.cassandra.ecaudit.common.chronicle;
 
 import java.util.Collections;
+import java.util.Locale;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -63,6 +64,23 @@ public class TestFieldSelector
 
         assertThat(fields.getBitmap()).isEqualTo(33);
 
+    }
+
+    @Test
+    public void testFromFieldsIsNotAffectedByTurkishLocale()
+    {
+        Locale defaultLocale = Locale.getDefault();
+        Locale.setDefault(new Locale("tr", "TR"));
+        try
+        {
+            // "client_ip" upper-cased in the Turkish locale is "CLİENT_İP", which is not a valid field name
+            FieldSelector fields = FieldSelector.fromFields(asList("client_ip", "timestamp"));
+            assertOnlyGivenFieldsAreSelected(fields, Field.CLIENT_IP, Field.TIMESTAMP);
+        }
+        finally
+        {
+            Locale.setDefault(defaultLocale);
+        }
     }
 
     @Test

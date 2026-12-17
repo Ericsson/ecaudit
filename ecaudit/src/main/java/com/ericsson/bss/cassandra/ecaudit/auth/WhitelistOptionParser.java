@@ -16,6 +16,7 @@
 package com.ericsson.bss.cassandra.ecaudit.auth;
 
 import java.util.Set;
+import java.util.Locale;
 
 import com.google.common.collect.ImmutableSet;
 
@@ -61,7 +62,7 @@ class WhitelistOptionParser
 
     Set<Permission> parseTargetOperation(String inputOption, IResource resource)
     {
-        String operationString = stripOptionPrefix(inputOption).toUpperCase();
+        String operationString = stripOptionPrefix(inputOption).toUpperCase(Locale.ROOT);
 
         if (ALL_OPERATIONS.equals(operationString))
         {
@@ -85,7 +86,7 @@ class WhitelistOptionParser
 
     private String normalizeUserInput(String option)
     {
-        return option.trim().replaceAll("\\s+", "_").toLowerCase();
+        return option.trim().replaceAll("\\s+", "_").toLowerCase(Locale.ROOT);
     }
 
     IResource parseResource(String resourceName)

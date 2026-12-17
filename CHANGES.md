@@ -10,6 +10,7 @@
 * Make the `SUBJECT` field available in the `eclog` log format - #525
 * Fix `eclog` reading one record beyond the configured `--limit` - #525
 * Skip audit records that cannot be read in `eclog` instead of stopping, with a new `--stop-on-error` option to stop instead - #527
+* Use a locale-independent case conversion when parsing whitelist options and `eclog` fields, which fixes them under a Turkish default locale - #531
 
 ## Version 3.1.5 (only flavor ecaudit_c5.0)
 

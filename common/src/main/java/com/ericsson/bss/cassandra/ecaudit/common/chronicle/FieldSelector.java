@@ -16,6 +16,7 @@
 package com.ericsson.bss.cassandra.ecaudit.common.chronicle;
 
 import java.util.List;
+import java.util.Locale;
 
 import com.google.common.annotations.VisibleForTesting;
 
@@ -142,7 +143,7 @@ public final class FieldSelector
     public static FieldSelector fromFields(List<String> fields)
     {
         int bitmap = fields.stream()
-                           .map(String::toUpperCase)
+                           .map(field -> field.toUpperCase(Locale.ROOT))
                            .map(Field::valueOf)
                            .mapToInt(Field::getBit)
                            .distinct()

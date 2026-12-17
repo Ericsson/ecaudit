@@ -17,6 +17,8 @@ package com.ericsson.bss.cassandra.ecaudit.auth;
 
 import java.util.Set;
 
+import java.util.Locale;
+
 import org.junit.Before;
 import org.junit.Test;
 
@@ -99,6 +101,24 @@ public class TestWhitelistOptionParser
     {
         Set<Permission> operations = parser.parseTargetOperation("grant_audit_whitelist_for_all", DataResource.fromName("data"));
         assertThat(operations).containsExactlyInAnyOrder(Permission.CREATE, Permission.ALTER, Permission.DROP, Permission.SELECT, Permission.MODIFY, Permission.AUTHORIZE, Permission.UNMASK, Permission.SELECT_MASKED);
+    }
+
+    @Test
+    public void testParseIsNotAffectedByTurkishLocale()
+    {
+        // In the Turkish locale the upper/lower case of 'i' is not the ASCII 'I'/'i', which would break the
+        // case conversion of the option and the permission name if done with the default locale.
+        Locale defaultLocale = Locale.getDefault();
+        Locale.setDefault(new Locale("tr", "TR"));
+        try
+        {
+            Set<Permission> operations = parser.parseTargetOperation("GRANT AUDIT WHITELIST FOR MODIFY", DataResource.fromName("data"));
+            assertThat(operations).containsExactlyInAnyOrder(Permission.MODIFY);
+        }
+        finally
+        {
+            Locale.setDefault(defaultLocale);
+        }
     }
 
     @Test
