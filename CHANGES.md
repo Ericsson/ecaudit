@@ -12,6 +12,7 @@
 * Skip audit records that cannot be read in `eclog` instead of stopping, with a new `--stop-on-error` option to stop instead - #527
 * Use a locale-independent case conversion when parsing whitelist options and `eclog` fields, which fixes them under a Turkish default locale - #531
 * Fix an `IllegalArgumentException` when authorizing a role resource for which the role holds no permissions - #533
+* Declare `slf4j-api` explicitly in `eclog` and scope the `slf4j-simple` binding to runtime - #537
 
 ## Version 3.1.5 (only flavor ecaudit_c5.0)
 
