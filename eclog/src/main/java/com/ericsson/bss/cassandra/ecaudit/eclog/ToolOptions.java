@@ -29,6 +29,7 @@ public class ToolOptions //NOPMD
     private final boolean follow;
     private final RollCycles rollCycle;
     private final boolean help;
+    private final boolean stopOnError;
 
     private ToolOptions(Builder builder)
     {
@@ -39,6 +40,7 @@ public class ToolOptions //NOPMD
         this.follow = builder.follow;
         this.rollCycle = builder.rollCycle;
         this.help = builder.help;
+        this.stopOnError = builder.stopOnError;
     }
 
     public Path path()
@@ -76,6 +78,11 @@ public class ToolOptions //NOPMD
         return help;
     }
 
+    public boolean stopOnError()
+    {
+        return stopOnError;
+    }
+
     public static Builder builder()
     {
         return new Builder();
@@ -90,6 +97,7 @@ public class ToolOptions //NOPMD
         private boolean follow = false;
         private RollCycles rollCycle;
         private boolean help = false;
+        private boolean stopOnError = false;
 
         public Builder withPath(Path path)
         {
@@ -130,6 +138,12 @@ public class ToolOptions //NOPMD
         public Builder withHelp(boolean help)
         {
             this.help = help;
+            return this;
+        }
+
+        public Builder withStopOnError(boolean stopOnError)
+        {
+            this.stopOnError = stopOnError;
             return this;
         }
 

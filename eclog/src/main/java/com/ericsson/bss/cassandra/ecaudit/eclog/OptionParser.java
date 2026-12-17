@@ -46,6 +46,8 @@ class OptionParser
     private static final String HELP_OPTION = "help";
     private static final String CONFIG_OPTION_SHORT = "c";
     private static final String CONFIG_OPTION = "config";
+    private static final String STOP_ON_ERROR_OPTION_SHORT = "s";
+    private static final String STOP_ON_ERROR_OPTION = "stop-on-error";
 
     ToolOptions parse(String... argv) throws ParseException
     {
@@ -65,6 +67,7 @@ class OptionParser
         parseLongOption(cmd, TAIL_OPTION).ifPresent(optionsBuilder::withTail);
         parseRollCycleOption(cmd).ifPresent(optionsBuilder::withRollCycle);
         parseConfigPathOption(cmd).ifPresent(optionsBuilder::withConfig);
+        optionsBuilder.withStopOnError(cmd.hasOption(STOP_ON_ERROR_OPTION));
         optionsBuilder.withPath(parsePath(cmd));
 
         if (noFollowOrExplicitLimit(cmd))
@@ -171,6 +174,7 @@ class OptionParser
         options.addOption(new Option(ROLL_CYCLE_OPTION_SHORT, ROLL_CYCLE_OPTION, true, "How often the log file was rolled. May be necessary for Chronicle to correctly parse file names. (MINUTELY, HOURLY, DAILY)."));
         options.addOption(new Option(HELP_OPTION_SHORT, HELP_OPTION, false, "Display this help message"));
         options.addOption(new Option(CONFIG_OPTION_SHORT, CONFIG_OPTION, true, "Path to an optional configuration file"));
+        options.addOption(new Option(STOP_ON_ERROR_OPTION_SHORT, STOP_ON_ERROR_OPTION, false, "Stop and exit with an error if an audit record cannot be read, instead of skipping it"));
 
         return options;
     }
