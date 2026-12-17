@@ -44,6 +44,8 @@ import org.mockito.stubbing.OngoingStubbing;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.atMost;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -111,6 +113,23 @@ public class TestLogPrinter
         printer.print(reader);
 
         verifySingleRecordsFromStartOfSequence(5);
+    }
+
+    @Test(timeout = 5000)
+    public void testLimitDoesNotReadExtraRecord()
+    {
+        ToolOptions options = ToolOptions.builder().withPath(DEFAULT_PATH).withLimit(3).build();
+        LogPrinter printer = givenPrinter(options, 10);
+        QueueReader reader = givenRecords(false, 5, 0);
+
+        printer.print(reader);
+
+        // Exactly the limit is printed, and no record beyond the limit is read from the queue.
+        // Both hasRecordAvailable() and nextRecord() may read from the queue, so with the limit reached
+        // neither must be called more than three times.
+        verifySingleRecordsFromStartOfSequence(3);
+        verify(reader, times(3)).nextRecord();
+        verify(reader, atMost(3)).hasRecordAvailable();
     }
 
     @Test(timeout = 5000)
@@ -212,7 +231,7 @@ public class TestLogPrinter
         Map<String, Function<StoredAuditRecord, Object>> availableFieldFunctions = LogPrinter.getAvailableFieldFunctionMap(configMock);
         StoredAuditRecord emptyRecord = StoredAuditRecord.builder().build();
 
-        assertThat(availableFieldFunctions).containsOnlyKeys("CLIENT_IP", "CLIENT_PORT", "COORDINATOR_IP", "USER", "BATCH_ID", "STATUS", "OPERATION", "OPERATION_NAKED", "TIMESTAMP");
+        assertThat(availableFieldFunctions).containsOnlyKeys("CLIENT_IP", "CLIENT_PORT", "COORDINATOR_IP", "USER", "BATCH_ID", "STATUS", "OPERATION", "OPERATION_NAKED", "SUBJECT", "TIMESTAMP");
 
 
         assertThat(availableFieldFunctions.get("CLIENT_IP").apply(emptyRecord)).isNull();
@@ -238,6 +257,9 @@ public class TestLogPrinter
 
         assertThat(availableFieldFunctions.get("OPERATION_NAKED").apply(emptyRecord)).isNull();
         assertThat(availableFieldFunctions.get("OPERATION_NAKED").apply(FULL_RECORD)).isEqualTo("select something - naked");
+
+        assertThat(availableFieldFunctions.get("SUBJECT").apply(emptyRecord)).isNull();
+        assertThat(availableFieldFunctions.get("SUBJECT").apply(FULL_RECORD)).isEqualTo("select something - subject");
 
         assertThat(availableFieldFunctions.get("TIMESTAMP").apply(emptyRecord)).isNull();
         assertThat(availableFieldFunctions.get("TIMESTAMP").apply(FULL_RECORD)).isEqualTo("123");
@@ -309,6 +331,7 @@ public class TestLogPrinter
         when(record.getStatus()).thenReturn(Optional.ofNullable(status));
         when(record.getOperation()).thenReturn(Optional.ofNullable(operation));
         when(record.getNakedOperation()).thenReturn(Optional.ofNullable(operation).map(op -> op + " - naked"));
+        when(record.getSubject()).thenReturn(Optional.ofNullable(operation).map(op -> op + " - subject"));
         return record;
     }
 

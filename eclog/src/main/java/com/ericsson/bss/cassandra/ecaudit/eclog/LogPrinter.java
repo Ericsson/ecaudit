@@ -67,6 +67,7 @@ class LogPrinter
         availableFields.put("STATUS", entry -> entry.getStatus().orElse(null));
         availableFields.put("OPERATION", entry -> entry.getOperation().orElse(null));
         availableFields.put("OPERATION_NAKED", entry -> entry.getNakedOperation().orElse(null));
+        availableFields.put("SUBJECT", entry -> entry.getSubject().orElse(null));
         availableFields.put("TIMESTAMP", entry -> entry.getTimestamp().map(formatTimestamp(config)).orElse(null));
         return Collections.unmodifiableMap(availableFields);
     }
@@ -116,7 +117,8 @@ class LogPrinter
 
     private boolean isEligibleForPrint(QueueReader queueReader, long printedRecords)
     {
-        return queueReader.hasRecordAvailable() && !isLimitReached(printedRecords);
+        // Check the limit first, so that a record is not read from the queue once the limit has been reached
+        return !isLimitReached(printedRecords) && queueReader.hasRecordAvailable();
     }
 
     private boolean isLimitReached(long printedRecords)
