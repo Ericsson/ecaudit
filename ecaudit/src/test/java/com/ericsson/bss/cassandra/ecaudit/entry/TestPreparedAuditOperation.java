@@ -109,6 +109,26 @@ public class TestPreparedAuditOperation
     }
 
     @Test
+    public void testThatMissingValuesAreLoggedAsNull()
+    {
+        String preparedStatement = "select value1, value2 from ks.cf where pk = ? and ck = ?";
+        String expectedStatement = "select value1, value2 from ks.cf where pk = ? and ck = ?['text', null]";
+
+        List<ByteBuffer> values = createValues("text");
+        ImmutableList<ColumnSpecification> columns = createTextColumns("col1", "col2");
+
+        when(mockOptions.hasColumnSpecifications()).thenReturn(true);
+        when(mockOptions.getColumnSpecifications()).thenReturn(columns);
+        when(mockOptions.getValues()).thenReturn(values);
+
+        PreparedAuditOperation auditOperation;
+        auditOperation = new PreparedAuditOperation(preparedStatement, mockOptions, SHOW_ALL_SUPPRESSOR);
+
+        assertThat(auditOperation.getOperationString()).isEqualTo(expectedStatement);
+        assertThat(auditOperation.getNakedOperationString()).isEqualTo(preparedStatement);
+    }
+
+    @Test
     public void testFallbackWhenColumnSpecIsMissing()
     {
         String preparedStatement = "select value1, value2 from ks.cf where pk = ? and ck = ?";
