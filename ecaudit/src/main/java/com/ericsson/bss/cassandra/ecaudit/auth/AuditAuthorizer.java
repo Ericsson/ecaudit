@@ -72,7 +72,8 @@ public class AuditAuthorizer implements IAuthorizer
     {
         if (resource.hasParent() && resource instanceof RoleResource)
         {
-            Set<Permission> permissions = EnumSet.copyOf(wrappedAuthorizer.authorize(user, resource));
+            Set<Permission> permissions = EnumSet.noneOf(Permission.class);
+            permissions.addAll(wrappedAuthorizer.authorize(user, resource));
             permissions.add(Permission.ALTER);
             return permissions;
         }
