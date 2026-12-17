@@ -130,17 +130,54 @@ public class TestQueueReader
     }
 
     @Test
-    public void testFailOnCorruptRecord()
+    public void testCorruptRecordIsSkippedByDefault() throws UnknownHostException
     {
-        givenNextRecordIs(defaultValues.butWithClientAddress(new byte[]{ 1, 2, 3 }));
+        // Two separate instances, the mutators share state within one instance
+        RecordValues corruptValues = RecordValues.defaultValues().butWithClientAddress(new byte[]{ 1, 2, 3 });
+        RecordValues validValues = RecordValues.defaultValues();
+        givenRecordSequence(corruptValues, validValues);
         QueueReader reader = givenReader();
 
-        assertThatExceptionOfType(IORuntimeException.class)
-        .isThrownBy(reader::hasRecordAvailable)
-        .withMessageContaining("Corrupt");
+        // The corrupt record is skipped and the following valid record is returned
+        assertThat(reader.hasRecordAvailable()).isTrue();
+        assertRecordMatchesWire(reader.nextRecord(), validValues);
+        assertThat(reader.skippedRecords()).isEqualTo(1L);
+    }
+
+    @Test
+    public void testNoRecordsSkippedForValidRecord() throws UnknownHostException
+    {
+        givenNextRecordIs(defaultValues);
+        QueueReader reader = givenReader();
+
+        reader.nextRecord();
+
+        assertThat(reader.skippedRecords()).isEqualTo(0L);
+    }
+
+    @Test
+    public void testCorruptRecordThrowsWithStopOnError()
+    {
+        givenNextRecordIs(defaultValues.butWithClientAddress(new byte[]{ 1, 2, 3 }));
+        QueueReader reader = givenReader(ToolOptions.builder().withStopOnError(true).build());
+
+        assertThatExceptionOfType(UndecodableRecordException.class)
+        .isThrownBy(reader::hasRecordAvailable);
     }
 
     private void givenNextRecordIs(RecordValues recordValues)
+    {
+        WireIn wireMock = wireMockFor(recordValues);
+        when(tailer.readDocument(any(ReadMarshallable.class)))
+        .thenAnswer((Answer<Boolean>) invocation -> {
+                        AuditRecordReadMarshallable readMarshallable = invocation.getArgument(0);
+                        readMarshallable.readMarshallable(wireMock);
+                        return true;
+                    }
+        );
+    }
+
+    private WireIn wireMockFor(RecordValues recordValues)
     {
         WireIn wireMock = mock(WireIn.class);
 
@@ -192,13 +229,29 @@ public class TestQueueReader
         when(operationValueMock.text()).thenReturn(recordValues.getOperation());
         when(wireMock.read(eq("operation"))).thenReturn(operationValueMock);
 
-        when(tailer.readDocument(any(ReadMarshallable.class)))
-        .thenAnswer((Answer<Boolean>) invocation -> {
-                        AuditRecordReadMarshallable readMarshallable = invocation.getArgument(0);
-                        readMarshallable.readMarshallable(wireMock);
-                        return true;
-                    }
-        );
+        return wireMock;
+    }
+
+    // Stubs readDocument to return each of the given records in order, then no more
+    private void givenRecordSequence(RecordValues... recordValuesSequence)
+    {
+        java.util.List<org.mockito.stubbing.Answer<Boolean>> answers = new java.util.ArrayList<>();
+        for (RecordValues values : recordValuesSequence)
+        {
+            WireIn wireMock = wireMockFor(values);
+            answers.add(invocation -> {
+                AuditRecordReadMarshallable readMarshallable = invocation.getArgument(0);
+                readMarshallable.readMarshallable(wireMock);
+                return true;
+            });
+        }
+
+        org.mockito.stubbing.OngoingStubbing<Boolean> stub = when(tailer.readDocument(any(ReadMarshallable.class)));
+        for (Answer<Boolean> answer : answers)
+        {
+            stub = stub.thenAnswer(answer);
+        }
+        stub.thenReturn(false);
     }
 
     private QueueReader givenReader()
