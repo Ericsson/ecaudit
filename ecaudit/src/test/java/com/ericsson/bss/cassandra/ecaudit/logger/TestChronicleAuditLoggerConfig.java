@@ -18,7 +18,6 @@ package com.ericsson.bss.cassandra.ecaudit.logger;
 import java.util.Collections;
 import java.util.Map;
 
-import com.google.common.collect.ImmutableMap;
 import org.junit.Ignore;
 import org.junit.Test;
 
@@ -46,7 +45,7 @@ public class TestChronicleAuditLoggerConfig
     @Test
     public void testInvalidLogPath()
     {
-        Map<String, String> options = ImmutableMap.of("log_dir", "/is there no / way to craete an invalid path? :-(");
+        Map<String, String> options = Map.of("log_dir", "/is there no / way to craete an invalid path? :-(");
 
         assertThatExceptionOfType(ConfigurationException.class)
         .isThrownBy(() -> new ChronicleAuditLoggerConfig(options))
@@ -57,7 +56,7 @@ public class TestChronicleAuditLoggerConfig
     @Test
     public void testValidLogPath()
     {
-        Map<String, String> options = ImmutableMap.of("log_dir", "/tmp");
+        Map<String, String> options = Map.of("log_dir", "/tmp");
 
         ChronicleAuditLoggerConfig config = new ChronicleAuditLoggerConfig(options);
 
@@ -68,7 +67,7 @@ public class TestChronicleAuditLoggerConfig
     @Test
     public void testInvalidRollCycle()
     {
-        Map<String, String> options = ImmutableMap.of("log_dir", "/tmp",
+        Map<String, String> options = Map.of("log_dir", "/tmp",
                                                       "roll_cycle", "HEPP");
 
         assertThatExceptionOfType(ConfigurationException.class)
@@ -80,7 +79,7 @@ public class TestChronicleAuditLoggerConfig
     @Test
     public void testValidRollCycle()
     {
-        Map<String, String> options = ImmutableMap.of("log_dir", "/tmp",
+        Map<String, String> options = Map.of("log_dir", "/tmp",
                                                       "roll_cycle", "MINUTELY");
 
         ChronicleAuditLoggerConfig config = new ChronicleAuditLoggerConfig(options);
@@ -92,7 +91,7 @@ public class TestChronicleAuditLoggerConfig
     @Test
     public void testInvalidMaxLogSizeType()
     {
-        Map<String, String> options = ImmutableMap.of("log_dir", "/tmp",
+        Map<String, String> options = Map.of("log_dir", "/tmp",
                                                       "max_log_size", "zero");
 
         assertThatExceptionOfType(ConfigurationException.class)
@@ -104,7 +103,7 @@ public class TestChronicleAuditLoggerConfig
     @Test
     public void testInvalidMaxLogSizeValue()
     {
-        Map<String, String> options = ImmutableMap.of("log_dir", "/tmp",
+        Map<String, String> options = Map.of("log_dir", "/tmp",
                                                       "max_log_size", "0");
 
         assertThatExceptionOfType(ConfigurationException.class)
@@ -116,7 +115,7 @@ public class TestChronicleAuditLoggerConfig
     @Test
     public void testValidMaxLogSize()
     {
-        Map<String, String> options = ImmutableMap.of("log_dir", "/tmp",
+        Map<String, String> options = Map.of("log_dir", "/tmp",
                                                       "max_log_size", "1024");
 
         ChronicleAuditLoggerConfig config = new ChronicleAuditLoggerConfig(options);
@@ -128,7 +127,7 @@ public class TestChronicleAuditLoggerConfig
     @Test
     public void testDefaultFieldsConfig()
     {
-        Map<String, String> options = ImmutableMap.of("log_dir", "/tmp");
+        Map<String, String> options = Map.of("log_dir", "/tmp");
 
         ChronicleAuditLoggerConfig config = new ChronicleAuditLoggerConfig(options);
 
@@ -147,7 +146,7 @@ public class TestChronicleAuditLoggerConfig
     @Test
     public void testCustomFieldsConfig()
     {
-        Map<String, String> options = ImmutableMap.of("log_dir", "/tmp",
+        Map<String, String> options = Map.of("log_dir", "/tmp",
                                                       "fields", ", CLIENT_IP, , USER, STATUS,");
 
         ChronicleAuditLoggerConfig config = new ChronicleAuditLoggerConfig(options);
@@ -167,7 +166,7 @@ public class TestChronicleAuditLoggerConfig
     @Test
     public void testInvalidFieldsConfig()
     {
-        Map<String, String> options = ImmutableMap.of("log_dir", "/tmp",
+        Map<String, String> options = Map.of("log_dir", "/tmp",
                                                       "fields", "ErrorZ");
 
         assertThatExceptionOfType(ConfigurationException.class)

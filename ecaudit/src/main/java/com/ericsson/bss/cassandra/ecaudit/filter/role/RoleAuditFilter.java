@@ -17,10 +17,10 @@ package com.ericsson.bss.cassandra.ecaudit.filter.role;
 
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletionException;
 import java.util.function.Function;
 
-import com.google.common.annotations.VisibleForTesting;
-import com.google.common.util.concurrent.UncheckedExecutionException;
+import com.ericsson.bss.cassandra.ecaudit.common.annotation.VisibleForTesting;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -117,7 +117,7 @@ public class RoleAuditFilter implements AuditFilter
         {
             return filterCache.isWhitelisted(cacheKey);
         }
-        catch (UncheckedExecutionException e)
+        catch (CompletionException e)
         {
             throw Exceptions.tryGetCassandraExceptionCause(e);
         }

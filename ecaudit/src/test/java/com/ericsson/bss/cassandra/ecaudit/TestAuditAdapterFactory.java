@@ -19,13 +19,12 @@ import java.io.File;
 import java.lang.reflect.Field;
 import java.net.URL;
 import java.nio.ByteBuffer;
+import java.nio.file.Files;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.io.Files;
 import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Before;
@@ -189,9 +188,9 @@ public class TestAuditAdapterFactory
     @Test
     public void testLoadChronicleLogger() throws Exception
     {
-        File tempDir = Files.createTempDir();
+        File tempDir = Files.createTempDirectory("ecaudit").toFile();
         tempDir.deleteOnExit();
-        AuditConfig auditConfig = givenAuditConfig("com.ericsson.bss.cassandra.ecaudit.logger.ChronicleAuditLogger", ImmutableMap.of("log_dir", tempDir.getPath()));
+        AuditConfig auditConfig = givenAuditConfig("com.ericsson.bss.cassandra.ecaudit.logger.ChronicleAuditLogger", Map.of("log_dir", tempDir.getPath()));
 
         AuditAdapter adapter = AuditAdapterFactory.createAuditAdapter(auditConfig);
 

@@ -66,4 +66,27 @@
         </properties>
     </rule>
 
+    <!--
+        Guava is not a declared dependency of ecaudit, it is only available transitively through cassandra-all.
+        Use the JDK instead. See https://github.com/Ericsson/ecaudit/issues/528
+        Only main sources are checked (PMD does not analyze tests).
+    -->
+    <rule name="NoGuavaUsage"
+          language="java"
+          message="Do not use Guava (com.google.common), prefer the JDK, see #528."
+          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+          externalInfoUrl="https://github.com/Ericsson/ecaudit/issues/528">
+        <description>
+            Prevents usage of Guava in main sources.
+        </description>
+        <priority>2</priority>
+        <properties>
+            <property name="xpath">
+                <value><![CDATA[
+//ImportDeclaration[starts-with(@ImportedName, 'com.google.common')]
+]]></value>
+            </property>
+        </properties>
+    </rule>
+
 </ruleset>

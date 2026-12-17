@@ -16,10 +16,10 @@
 package com.ericsson.bss.cassandra.ecaudit.auth;
 
 import java.nio.ByteBuffer;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-import com.google.common.collect.Sets;
 
 import org.junit.Test;
 import org.apache.cassandra.auth.Permission;
@@ -41,7 +41,7 @@ public class TestWhitelistDataAccess
     public void testGetSerializedUpdateValues() throws Exception
     {
         // Given
-        Set<Permission> operations = Sets.newHashSet(Permission.SELECT, Permission.MODIFY);
+        Set<Permission> operations = EnumSet.of(Permission.SELECT, Permission.MODIFY);
         SetSerializer<String> stringSetSerializer = SetType.getInstance(UTF8Type.instance, true).getSerializer();
         // When
         List<ByteBuffer> values = WhitelistDataAccess.getSerializedUpdateValues("Role1", "Resource1", operations);

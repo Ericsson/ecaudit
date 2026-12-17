@@ -18,12 +18,12 @@ package com.ericsson.bss.cassandra.ecaudit.obfuscator;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import com.google.common.collect.Sets;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -59,7 +59,7 @@ public class TestPasswordObfuscator
         {
             AuditEntry entry = AuditEntry.newBuilder()
                                          .operation(query)
-                                         .permissions(Sets.immutableEnumSet(Permission.SELECT))
+                                         .permissions(EnumSet.of(Permission.SELECT))
                                          .resource(RoleResource.fromName("roles/olle"))
                                          .build();
 
@@ -150,7 +150,7 @@ public class TestPasswordObfuscator
         {
             AuditEntry entry = AuditEntry.newBuilder()
                                          .operation(new SimpleAuditOperation(query))
-                                         .permissions(Sets.immutableEnumSet(permission))
+                                         .permissions(EnumSet.of(permission))
                                          .resource(RoleResource.fromName("roles/" + username))
                                          .build();
 
@@ -165,7 +165,7 @@ public class TestPasswordObfuscator
         {
             AuditEntry entry = AuditEntry.newBuilder()
                                          .operation(new SimpleAuditOperation(query))
-                                         .permissions(Sets.immutableEnumSet(permission))
+                                         .permissions(EnumSet.of(permission))
                                          .resource(RoleResource.fromName("roles/" + username))
                                          .build();
 

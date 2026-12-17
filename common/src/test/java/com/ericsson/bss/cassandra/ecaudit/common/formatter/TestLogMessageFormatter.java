@@ -18,7 +18,6 @@ package com.ericsson.bss.cassandra.ecaudit.common.formatter;
 import java.util.Map;
 import java.util.function.Function;
 
-import com.google.common.collect.ImmutableMap;
 import org.junit.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,13 +28,11 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
  */
 public class TestLogMessageFormatter
 {
-    private static final Map<String, Function<Integer, Object>> TEST_FIELDS = ImmutableMap.<String, Function<Integer, Object>>builder()
-                                                                              .put("EQUAL", i -> i)
-                                                                              .put("PLUS1", i -> i + 1)
-                                                                              .put("PLUS2", i -> i + 2)
-                                                                              .put("PLUS3", i -> i + 3)
-                                                                              .put("EMPTY", i -> null) // Always missing value
-                                                                              .build();
+    private static final Map<String, Function<Integer, Object>> TEST_FIELDS = Map.of("EQUAL", i -> i,
+                                                                                     "PLUS1", i -> i + 1,
+                                                                                     "PLUS2", i -> i + 2,
+                                                                                     "PLUS3", i -> i + 3,
+                                                                                     "EMPTY", i -> null); // Always missing value
 
     @Test
     public void testFormatterWithStringFormat()

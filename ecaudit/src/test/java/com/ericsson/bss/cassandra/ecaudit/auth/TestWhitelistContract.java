@@ -15,7 +15,8 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.auth;
 
-import com.google.common.collect.ImmutableSet;
+import java.util.Set;
+
 import org.junit.Before;
 import org.junit.Test;
 
@@ -38,42 +39,42 @@ public class TestWhitelistContract
     @Test
     public void testGrantSelectOnData()
     {
-        contract.verify(ImmutableSet.of(Permission.SELECT), DataResource.fromName("data/ks/table"));
+        contract.verify(Set.of(Permission.SELECT), DataResource.fromName("data/ks/table"));
     }
 
     @Test
     public void testRevokeSelectOnData()
     {
-        contract.verify(ImmutableSet.of(Permission.SELECT), DataResource.fromName("data/ks/table"));
+        contract.verify(Set.of(Permission.SELECT), DataResource.fromName("data/ks/table"));
     }
 
     @Test
     public void testGrantModifyOnData()
     {
-        contract.verify(ImmutableSet.of(Permission.MODIFY), DataResource.fromName("data/ks/table"));
+        contract.verify(Set.of(Permission.MODIFY), DataResource.fromName("data/ks/table"));
     }
 
     @Test
     public void testGrantSelectAndModifyOnData()
     {
-        contract.verify(ImmutableSet.of(Permission.SELECT, Permission.MODIFY), DataResource.fromName("data/ks/table"));
+        contract.verify(Set.of(Permission.SELECT, Permission.MODIFY), DataResource.fromName("data/ks/table"));
     }
 
     @Test
     public void testRevokeModifyOnData()
     {
-        contract.verify(ImmutableSet.of(Permission.MODIFY), DataResource.fromName("data/ks/table"));
+        contract.verify(Set.of(Permission.MODIFY), DataResource.fromName("data/ks/table"));
     }
 
     @Test
     public void testGrantExecuteOnConnections()
     {
-        contract.verify(ImmutableSet.of(Permission.EXECUTE), ConnectionResource.fromName("connections"));
+        contract.verify(Set.of(Permission.EXECUTE), ConnectionResource.fromName("connections"));
     }
 
     @Test
     public void testGrantSelectOnConnections()
     {
-        assertThatExceptionOfType(InvalidRequestException.class).isThrownBy(() -> contract.verify(ImmutableSet.of(Permission.SELECT), ConnectionResource.fromName("connections")));
+        assertThatExceptionOfType(InvalidRequestException.class).isThrownBy(() -> contract.verify(Set.of(Permission.SELECT), ConnectionResource.fromName("connections")));
     }
 }

@@ -18,11 +18,11 @@ package com.ericsson.bss.cassandra.ecaudit.logger;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-
-import com.google.common.base.Splitter;
+import java.util.stream.Collectors;
 
 import com.ericsson.bss.cassandra.ecaudit.common.chronicle.FieldSelector;
 import com.ericsson.bss.cassandra.ecaudit.utils.Exceptions;
@@ -113,10 +113,10 @@ class ChronicleAuditLoggerConfig
     {
         String fieldsString = parameters.getOrDefault(CONFIG_FIELDS, "");
 
-        List<String> fields = Splitter.on(",")
-                                      .trimResults()
-                                      .omitEmptyStrings()
-                                      .splitToList(fieldsString);
+        List<String> fields = Arrays.stream(fieldsString.split(","))
+                                    .map(String::strip)
+                                    .filter(field -> !field.isEmpty())
+                                    .collect(Collectors.toList());
         if (fields.isEmpty())
         {
             return FieldSelector.DEFAULT_FIELDS;

@@ -15,13 +15,13 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.auth;
 
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-import com.google.common.annotations.VisibleForTesting;
-import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Sets;
+import com.ericsson.bss.cassandra.ecaudit.common.annotation.VisibleForTesting;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -152,10 +152,10 @@ public class AuditRoleManager implements IRoleManager
     @Override
     public Set<? extends IResource> protectedResources()
     {
-        Set<IResource> combinedSet = Sets.newHashSet(wrappedRoleManager.protectedResources());
+        Set<IResource> combinedSet = new HashSet<>(wrappedRoleManager.protectedResources());
         combinedSet.add(DataResource.table(SchemaConstants.AUTH_KEYSPACE_NAME, AuditAuthKeyspace.WHITELIST_TABLE_NAME_V1));
         combinedSet.add(DataResource.table(SchemaConstants.AUTH_KEYSPACE_NAME, AuditAuthKeyspace.WHITELIST_TABLE_NAME_V2));
-        return ImmutableSet.copyOf(combinedSet);
+        return Collections.unmodifiableSet(combinedSet);
     }
 
     @Override

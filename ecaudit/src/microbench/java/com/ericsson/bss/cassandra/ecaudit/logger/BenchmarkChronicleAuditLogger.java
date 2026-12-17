@@ -16,14 +16,15 @@
 package com.ericsson.bss.cassandra.ecaudit.logger;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.file.Files;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.io.Files;
 
 import com.ericsson.bss.cassandra.ecaudit.entry.AuditEntry;
 import com.ericsson.bss.cassandra.ecaudit.common.record.SimpleAuditOperation;
@@ -77,12 +78,24 @@ public class BenchmarkChronicleAuditLogger
 
     public BenchmarkChronicleAuditLogger()
     {
-        File tempDir = Files.createTempDir();
+        File tempDir = createTempDir();
         tempDir.deleteOnExit();
 
-        Map<String, String> config = ImmutableMap.of("log_dir", tempDir.getPath());
+        Map<String, String> config = Map.of("log_dir", tempDir.getPath());
 
         logger = new ChronicleAuditLogger(config);
+    }
+
+    private static File createTempDir()
+    {
+        try
+        {
+            return Files.createTempDirectory("ecaudit").toFile();
+        }
+        catch (IOException e)
+        {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @Setup(Level.Iteration)

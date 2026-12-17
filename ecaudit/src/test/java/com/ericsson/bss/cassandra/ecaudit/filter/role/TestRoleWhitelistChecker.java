@@ -19,8 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableSet;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -38,12 +36,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 @RunWith(JUnitParamsRunner.class)
 public class TestRoleWhitelistChecker
 {
-    private static final Map<IResource, Set<Permission>> WHITELIST = ImmutableMap.of(
-        DataResource.fromName("data/ks"), ImmutableSet.of(Permission.SELECT),
-        DataResource.fromName("data/ks/tbl"), ImmutableSet.of(Permission.CREATE, Permission.MODIFY),
-        GrantResource.fromResource(DataResource.fromName("data")), ImmutableSet.of(Permission.DESCRIBE),
-        GrantResource.fromResource(RoleResource.fromName("roles/kalle")), ImmutableSet.of(Permission.ALTER),
-        GrantResource.root(), ImmutableSet.of(Permission.DROP)
+    private static final Map<IResource, Set<Permission>> WHITELIST = Map.of(
+        DataResource.fromName("data/ks"), Set.of(Permission.SELECT),
+        DataResource.fromName("data/ks/tbl"), Set.of(Permission.CREATE, Permission.MODIFY),
+        GrantResource.fromResource(DataResource.fromName("data")), Set.of(Permission.DESCRIBE),
+        GrantResource.fromResource(RoleResource.fromName("roles/kalle")), Set.of(Permission.ALTER),
+        GrantResource.root(), Set.of(Permission.DROP)
     );
 
     @SuppressWarnings("unused")

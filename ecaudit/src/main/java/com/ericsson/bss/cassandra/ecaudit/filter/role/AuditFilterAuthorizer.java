@@ -20,8 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.google.common.annotations.VisibleForTesting;
-import com.google.common.collect.ImmutableList;
+import com.ericsson.bss.cassandra.ecaudit.common.annotation.VisibleForTesting;
 import com.ericsson.bss.cassandra.ecaudit.auth.AuditAuthorizer;
 import com.ericsson.bss.cassandra.ecaudit.utils.AuthenticatedUserUtil;
 
@@ -40,8 +39,8 @@ public class AuditFilterAuthorizer
     private static final Set<IResource> READABLE_SYSTEM_RESOURCES = new HashSet<>();
 
     // From SchemaKeyspace, will cause initialization errors if accessed directly
-    private static final List<String> ALL_SCHEMA_TABLES = ImmutableList.of("column_masks", "columns", "dropped_columns", "triggers", "types", "functions", "aggregates", "indexes", "tables", "views", "keyspaces");
-    private static final List<String> ALL_VIRTUAL_SCHEMA_TABLES = ImmutableList.of("columns", "tables", "keyspaces");
+    private static final List<String> ALL_SCHEMA_TABLES = List.of("column_masks", "columns", "dropped_columns", "triggers", "types", "functions", "aggregates", "indexes", "tables", "views", "keyspaces");
+    private static final List<String> ALL_VIRTUAL_SCHEMA_TABLES = List.of("columns", "tables", "keyspaces");
 
     // peers is read by the driver as well
     private static final String PEERS = "peers";
