@@ -129,6 +129,27 @@ public class TestPreparedAuditOperation
     }
 
     @Test
+    public void testThatBoundNullValueGoesThroughSuppressor()
+    {
+        String preparedStatement = "select value1 from ks.cf where pk = ?";
+        String expectedStatement = "select value1 from ks.cf where pk = ?[<ob1>]";
+
+        List<ByteBuffer> values = new ArrayList<>();
+        values.add(null); // an explicit bound null value
+        ImmutableList<ColumnSpecification> columns = createTextColumns("col1");
+
+        when(mockOptions.hasColumnSpecifications()).thenReturn(true);
+        when(mockOptions.getColumnSpecifications()).thenReturn(columns);
+        when(mockOptions.getValues()).thenReturn(values);
+
+        when(mockSuppressor.suppress(eq(columns.get(0)), eq(null))).thenReturn(Optional.of("<ob1>"));
+
+        PreparedAuditOperation auditOperation = new PreparedAuditOperation(preparedStatement, mockOptions, mockSuppressor);
+
+        assertThat(auditOperation.getOperationString()).isEqualTo(expectedStatement);
+    }
+
+    @Test
     public void testFallbackWhenColumnSpecIsMissing()
     {
         String preparedStatement = "select value1, value2 from ks.cf where pk = ? and ck = ?";

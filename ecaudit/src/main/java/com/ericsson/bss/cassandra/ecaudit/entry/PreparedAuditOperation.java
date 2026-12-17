@@ -93,23 +93,23 @@ public class PreparedAuditOperation implements AuditOperation
         Queue<ByteBuffer> values = new LinkedList<>(options.getValues());
         for (ColumnSpecification column : options.getColumnSpecifications())
         {
-            ByteBuffer value = values.poll();
+            if (values.isEmpty())
+            {
+                // Fewer bound values than column specifications - render the missing value as null
+                fullStatement.append("null, ");
+                continue;
+            }
+
+            ByteBuffer value = values.remove();
             String valueString;
-            if (value == null)
+            try
+            {
+                valueString = boundValueSuppressor.suppress(column, value)
+                            .orElseGet(() -> CqlLiteralFlavorAdapter.toCQLLiteral(value, column));
+            }
+            catch (IndexOutOfBoundsException e)
             {
                 valueString = "null";
-            }
-            else
-            {
-                try
-                {
-                    valueString = boundValueSuppressor.suppress(column, value)
-                                .orElseGet(() -> CqlLiteralFlavorAdapter.toCQLLiteral(value, column));
-                }
-                catch (IndexOutOfBoundsException e)
-                {
-                    valueString = "null";
-                }
             }
             fullStatement.append(valueString).append(", ");
         }
