@@ -33,6 +33,7 @@ import net.openhft.chronicle.queue.ExcerptAppender;
 import net.openhft.chronicle.wire.WriteMarshallable;
 import org.apache.cassandra.exceptions.UnrecoverableIllegalStateException;
 import org.apache.cassandra.utils.JVMStabilityInspector;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
@@ -40,6 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
@@ -54,6 +56,9 @@ public class TestChronicleWriter
     // Upper limit when waiting for the writer thread. The tests wait for observable events rather than for a fixed
     // time, so this is only reached if something is wrong, and it is large to not fail on a slow or loaded machine.
     private static final long WAIT_LIMIT_MILLIS = 10_000;
+
+    // How long close() lets the writer thread write the queued records before interrupting it
+    private static final long CLOSE_TIMEOUT_MILLIS = 2_000;
 
     @Mock
     private ChronicleQueue mockChronicleQueue;
@@ -83,7 +88,7 @@ public class TestChronicleWriter
     public void before()
     {
         when(mockChronicleQueue.acquireAppender()).thenReturn(mockAppender);
-        writer = new ChronicleWriter(mockChronicleQueue);
+        writer = new ChronicleWriter(mockChronicleQueue, CLOSE_TIMEOUT_MILLIS);
     }
 
     @After
@@ -146,6 +151,7 @@ public class TestChronicleWriter
         // Make sure the writer thread is busy writing when the writer is closed
         assertThat(writeStarted.await(WAIT_LIMIT_MILLIS, TimeUnit.MILLISECONDS)).isTrue();
 
+        // The write does not finish, so close() interrupts the writer thread after the close timeout
         writer.close();
 
         // On a loaded machine the writer thread may deliver the interrupt after close() has stopped waiting for it.
@@ -227,6 +233,28 @@ public class TestChronicleWriter
 
         writer.close();
         verify(mockChronicleQueue).close();
+    }
+
+    @Test(timeout = 3 * WAIT_LIMIT_MILLIS)
+    public void closeWritesQueuedRecords() throws Exception
+    {
+        // Slow writes, so that the records are still queued when close() is called
+        doAnswer(invocation -> {
+            Thread.sleep(20);
+            return null;
+        }).when(mockAppender).writeDocument(any(WriteMarshallable.class));
+
+        int queuedRecords = 5;
+        for (int i = 0; i < queuedRecords; i++)
+        {
+            writer.put(marshallable);
+        }
+        writer.close();
+
+        // All queued records are written before the Chronicle queue is closed
+        InOrder inOrder = inOrder(mockAppender, mockChronicleQueue);
+        inOrder.verify(mockAppender, times(queuedRecords)).writeDocument(eq(marshallable));
+        inOrder.verify(mockChronicleQueue).close();
     }
 
     @Test

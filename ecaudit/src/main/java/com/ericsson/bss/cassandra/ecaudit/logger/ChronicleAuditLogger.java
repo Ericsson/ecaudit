@@ -47,6 +47,12 @@ public class ChronicleAuditLogger implements AuditLogger
     }
 
     @Override
+    public void close()
+    {
+        writer.close();
+    }
+
+    @Override
     public void log(AuditEntry logEntry)
     {
         AuditRecordWriteMarshallable auditRecordWriteMarshallable = new AuditRecordWriteMarshallable(logEntry, configuredFields);
