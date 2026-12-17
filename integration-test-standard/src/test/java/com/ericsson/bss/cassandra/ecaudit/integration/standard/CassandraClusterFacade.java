@@ -87,12 +87,19 @@ public class CassandraClusterFacade
 
     void after()
     {
-        verifyNoMoreInteractions(mockAuditAppender);
-        getLogger().detachAppender(mockAuditAppender);
+        try
+        {
+            verifyNoMoreInteractions(mockAuditAppender);
+        }
+        finally
+        {
+            // Always detach, a failed verification would otherwise leave the appender attached for later tests
+            getLogger().detachAppender(mockAuditAppender);
 
-        // Cassandra refuses to drop a keyspace that contains Accord tables
-        createdAccordTables.forEach(table -> superSession.execute("DROP TABLE IF EXISTS " + table));
-        createdAccordTables.clear();
+            // Cassandra refuses to drop a keyspace that contains Accord tables
+            createdAccordTables.forEach(table -> superSession.execute("DROP TABLE IF EXISTS " + table));
+            createdAccordTables.clear();
+        }
     }
 
     private Logger getLogger()

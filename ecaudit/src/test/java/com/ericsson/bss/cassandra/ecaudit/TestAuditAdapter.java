@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
@@ -116,6 +117,9 @@ public class TestAuditAdapter
     @Mock
     private BoundValueSuppressor mockBoundValueSuppressor;
 
+    @Mock
+    private Consumer<Runnable> mockPostShutdownHookRegistrar;
+
     private InetAddress clientAddress;
     private InetSocketAddress clientSocketAddress;
     private AuditAdapter auditAdapter;
@@ -134,7 +138,7 @@ public class TestAuditAdapter
     {
         clientAddress = InetAddress.getByName(CLIENT_IP);
         clientSocketAddress = new InetSocketAddress(clientAddress, CLIENT_PORT);
-        auditAdapter = new AuditAdapter(mockAuditor, mockAuditEntryBuilderFactory, mockBoundValueSuppressor);
+        auditAdapter = new AuditAdapter(mockAuditor, mockAuditEntryBuilderFactory, mockBoundValueSuppressor, mockPostShutdownHookRegistrar);
         when(mockState.getUser()).thenReturn(mockUser);
         when(mockAuditor.shouldLogForStatus(any(Status.class))).thenReturn(true);
     }
@@ -163,6 +167,23 @@ public class TestAuditAdapter
     {
         auditAdapter.setup();
         verify(mockAuditor, times(1)).setup();
+        verify(mockPostShutdownHookRegistrar).accept(any(Runnable.class));
+    }
+
+    @Test
+    public void testSetupRegistersShutdownHookOnce()
+    {
+        // Setup is called by both the authenticator and the role manager
+        auditAdapter.setup();
+        auditAdapter.setup();
+
+        ArgumentCaptor<Runnable> hookCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mockPostShutdownHookRegistrar, times(1)).accept(hookCaptor.capture());
+        verify(mockAuditor, times(2)).setup();
+
+        // The hook closes the auditor, and with it the loggers
+        hookCaptor.getValue().run();
+        verify(mockAuditor).close();
     }
 
     @Test

@@ -51,20 +51,19 @@ jobs:
           exit 1
   code-analysis:
     needs: warm-maven-cache
+    # Runs on a single JDK (11, the one used for releases). PMD, CPD and the license check do not depend on the
+    # JDK, and compilation is already covered on every JDK by the test jobs. Javadoc is the only JDK-sensitive
+    # step, and the release javadocs are built with JDK 11.
+    name: Java 11 code analysis
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        java: [ '11', '17', '21' ]
-    name: Java ${{ matrix.java }} code analysis
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up JDK ${{ matrix.java }}
+      - name: Set up JDK 11
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
-          java-version: ${{ matrix.java }}
+          java-version: '11'
       # Restore only: the cache is saved by the warm-maven-cache job (shared by all jobs and JDKs).
       - name: Restore Maven packages
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

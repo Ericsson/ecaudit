@@ -43,6 +43,12 @@ public interface Auditor
     void setup();
 
     /**
+     * Close all loggers, writing any records they have buffered.
+     * Called when Cassandra is drained or shut down, after it has stopped serving client requests.
+     */
+    void close();
+
+    /**
      * @param status the log operation status
      * @return {@code true} if the provided status should be logged, {@code false} otherwise.
      */

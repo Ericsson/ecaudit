@@ -39,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
@@ -81,6 +82,20 @@ public class TestDefaultAuditor
         auditor.setup();
 
         verify(mockFilter).setup();
+    }
+
+    @Test
+    public void testCloseClosesAllLoggers()
+    {
+        AuditLogger secondLogger = mock(AuditLogger.class);
+        auditor.addLogger(secondLogger);
+        // A logger that fails to close does not prevent the others from closing
+        doThrow(new IllegalStateException("Simulated close failure")).when(mockLogger).close();
+
+        auditor.close();
+
+        verify(mockLogger).close();
+        verify(secondLogger).close();
     }
 
     @Test

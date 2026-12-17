@@ -98,6 +98,8 @@ public class TestAuditQueryHandler
 
     private AuditQueryHandler queryHandler;
 
+    private long testStartMillis;
+
     private static IPartitioner oldPartitionerToRestore;
 
     @BeforeClass
@@ -117,6 +119,7 @@ public class TestAuditQueryHandler
     @Before
     public void before()
     {
+        testStartMillis = System.currentTimeMillis();
         queryHandler = new AuditQueryHandler(mockHandler, mockAdapter);
         when(mockQueryState.getClientState()).thenReturn(mockClientState);
     }
@@ -147,7 +150,7 @@ public class TestAuditQueryHandler
 
         verify(mockHandler, times(1)).prepare(eq(query), eq(mockClientState), eq(customPayload));
         verify(mockHandler, times(1)).getPrepared(eq(statementId));
-        verify(mockAdapter, times(1)).auditPrepare(eq(query), eq(mockClientState), eq(Status.ATTEMPT), longThat(isCloseToNow()));
+        verify(mockAdapter, times(1)).auditPrepare(eq(query), eq(mockClientState), eq(Status.ATTEMPT), longThat(isDuringThisTest()));
     }
 
     @Test
@@ -159,8 +162,8 @@ public class TestAuditQueryHandler
 
         queryHandler.process(statement, mockQueryState, mockOptions, customPayload, Dispatcher.RequestTime.forImmediateExecution());
         verify(mockHandler, times(1)).parse(eq(query), eq(mockQueryState), eq(mockOptions));
-        verify(mockAdapter, times(1)).auditRegular(eq(query), eq(mockClientState), eq(Status.ATTEMPT), longThat(isCloseToNow()));
-        verify(mockAdapter, times(1)).auditRegular(eq(query), eq(mockClientState), eq(Status.SUCCEEDED), longThat(isCloseToNow()));
+        verify(mockAdapter, times(1)).auditRegular(eq(query), eq(mockClientState), eq(Status.ATTEMPT), longThat(isDuringThisTest()));
+        verify(mockAdapter, times(1)).auditRegular(eq(query), eq(mockClientState), eq(Status.SUCCEEDED), longThat(isDuringThisTest()));
         verify(mockHandler, times(1)).process(eq(statement), eq(mockQueryState), eq(mockOptions), eq(customPayload), any(Dispatcher.RequestTime.class));
     }
 
@@ -176,9 +179,9 @@ public class TestAuditQueryHandler
                 .isThrownBy(() -> queryHandler.process(statement, mockQueryState, mockOptions, customPayload, Dispatcher.RequestTime.forImmediateExecution()));
 
         verify(mockHandler, times(1)).parse(eq(query), eq(mockQueryState), eq(mockOptions));
-        verify(mockAdapter, times(1)).auditRegular(eq(query), eq(mockClientState), eq(Status.ATTEMPT), longThat(isCloseToNow()));
+        verify(mockAdapter, times(1)).auditRegular(eq(query), eq(mockClientState), eq(Status.ATTEMPT), longThat(isDuringThisTest()));
         verify(mockHandler, times(1)).process(eq(statement), eq(mockQueryState), eq(mockOptions), eq(customPayload), any(Dispatcher.RequestTime.class));
-        verify(mockAdapter, times(1)).auditRegular(eq(query), eq(mockClientState), eq(Status.FAILED), longThat(isCloseToNow()));
+        verify(mockAdapter, times(1)).auditRegular(eq(query), eq(mockClientState), eq(Status.FAILED), longThat(isDuringThisTest()));
     }
 
     @Test
@@ -194,8 +197,8 @@ public class TestAuditQueryHandler
         queryHandler.processPrepared(stmt, mockQueryState, mockOptions, customPayload, Dispatcher.RequestTime.forImmediateExecution());
 
         verify(mockHandler, times(1)).getPrepared(eq(statementId));
-        verify(mockAdapter, times(1)).auditPrepared(eq(query), eq(mockStatement), eq(mockClientState), eq(mockOptions), eq(Status.ATTEMPT), longThat(isCloseToNow()));
-        verify(mockAdapter, times(1)).auditPrepared(eq(query), eq(mockStatement), eq(mockClientState), eq(mockOptions), eq(Status.SUCCEEDED), longThat(isCloseToNow()));
+        verify(mockAdapter, times(1)).auditPrepared(eq(query), eq(mockStatement), eq(mockClientState), eq(mockOptions), eq(Status.ATTEMPT), longThat(isDuringThisTest()));
+        verify(mockAdapter, times(1)).auditPrepared(eq(query), eq(mockStatement), eq(mockClientState), eq(mockOptions), eq(Status.SUCCEEDED), longThat(isDuringThisTest()));
         verify(mockHandler, times(1)).processPrepared(eq(mockStatement), eq(mockQueryState), eq(mockOptions), eq(customPayload), any(Dispatcher.RequestTime.class));
     }
 
@@ -214,9 +217,9 @@ public class TestAuditQueryHandler
                 .isThrownBy(() -> queryHandler.processPrepared(stmt, mockQueryState, mockOptions, customPayload, Dispatcher.RequestTime.forImmediateExecution()));
 
         verify(mockHandler, times(1)).getPrepared(eq(statementId));
-        verify(mockAdapter, times(1)).auditPrepared(eq(query), eq(mockStatement), eq(mockClientState), eq(mockOptions), eq(Status.ATTEMPT), longThat(isCloseToNow()));
+        verify(mockAdapter, times(1)).auditPrepared(eq(query), eq(mockStatement), eq(mockClientState), eq(mockOptions), eq(Status.ATTEMPT), longThat(isDuringThisTest()));
         verify(mockHandler, times(1)).processPrepared(eq(mockStatement), eq(mockQueryState), eq(mockOptions), eq(customPayload), any(Dispatcher.RequestTime.class));
-        verify(mockAdapter, times(1)).auditPrepared(eq(query), eq(mockStatement), eq(mockClientState), eq(mockOptions), eq(Status.FAILED), longThat(isCloseToNow()));
+        verify(mockAdapter, times(1)).auditPrepared(eq(query), eq(mockStatement), eq(mockClientState), eq(mockOptions), eq(Status.FAILED), longThat(isDuringThisTest()));
     }
 
     @Test
@@ -231,8 +234,8 @@ public class TestAuditQueryHandler
         queryHandler.processBatch(mockBatchStatement, mockQueryState, mockBatchOptions, customPayload, Dispatcher.RequestTime.forImmediateExecution());
 
         verify(mockHandler, times(2)).getPrepared(eq(statementId));
-        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query, query)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.ATTEMPT), longThat(isCloseToNow()));
-        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query, query)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.SUCCEEDED), longThat(isCloseToNow()));
+        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query, query)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.ATTEMPT), longThat(isDuringThisTest()));
+        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query, query)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.SUCCEEDED), longThat(isDuringThisTest()));
         verify(mockHandler, times(1)).processBatch(eq(mockBatchStatement), eq(mockQueryState), eq(mockBatchOptions), eq(customPayload), any(Dispatcher.RequestTime.class));
     }
 
@@ -254,8 +257,8 @@ public class TestAuditQueryHandler
 
         verify(mockHandler, times(2)).getPrepared(eq(statementId1));
         verify(mockHandler, times(2)).getPrepared(eq(statementId2));
-        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query2, query2)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.ATTEMPT), longThat(isCloseToNow()));
-        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query2, query2)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.SUCCEEDED), longThat(isCloseToNow()));
+        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query2, query2)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.ATTEMPT), longThat(isDuringThisTest()));
+        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query2, query2)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.SUCCEEDED), longThat(isDuringThisTest()));
         verify(mockHandler, times(1)).processBatch(eq(mockBatchStatement), eq(mockQueryState), eq(mockBatchOptions), eq(customPayload), any(Dispatcher.RequestTime.class));
     }
 
@@ -273,9 +276,9 @@ public class TestAuditQueryHandler
                 .isThrownBy(() -> queryHandler.processBatch(mockBatchStatement, mockQueryState, mockBatchOptions, customPayload, Dispatcher.RequestTime.forImmediateExecution()));
 
         verify(mockHandler, times(2)).getPrepared(eq(statementId));
-        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query, query)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.ATTEMPT), longThat(isCloseToNow()));
+        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query, query)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.ATTEMPT), longThat(isDuringThisTest()));
         verify(mockHandler, times(1)).processBatch(eq(mockBatchStatement), eq(mockQueryState), eq(mockBatchOptions), eq(customPayload), any(Dispatcher.RequestTime.class));
-        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query, query)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.FAILED), longThat(isCloseToNow()));
+        verify(mockAdapter, times(1)).auditBatch(eq(mockBatchStatement), eq(Arrays.asList(query, query)), any(UUID.class), eq(mockClientState), eq(mockBatchOptions), eq(Status.FAILED), longThat(isDuringThisTest()));
     }
 
     @Test
@@ -331,9 +334,13 @@ public class TestAuditQueryHandler
                 .thenThrow(UnavailableException.class);
     }
 
-    public static ArgumentMatcher<Long> isCloseToNow()
+    /**
+     * Matches a timestamp taken by the code under test during this test, that is between the start of the test and
+     * the verification. This does not depend on how long the test takes, and rejects timestamps that are stale or in
+     * the future. The code under test uses {@link System#currentTimeMillis()}, so the same clock is used here.
+     */
+    private ArgumentMatcher<Long> isDuringThisTest()
     {
-        long now = System.currentTimeMillis();
-        return value -> Math.abs(now - value) < 1000; // Within second
+        return value -> value >= testStartMillis && value <= System.currentTimeMillis();
     }
 }

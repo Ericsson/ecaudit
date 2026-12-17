@@ -18,6 +18,7 @@ package com.ericsson.bss.cassandra.ecaudit.auth;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 import com.google.common.collect.ImmutableSet;
 
@@ -40,6 +41,8 @@ import org.mockito.junit.MockitoJUnitRunner;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.StrictStubs.class)
@@ -47,10 +50,16 @@ public class TestSchemaHelper
 {
     private static final long RETRY_INTERVAL_MILLIS = 200;
 
+    // Only a guard against hanging. The behavior is verified by the number of lookups and the minimum time waited,
+    // which do not depend on how fast the machine running the test is.
+    private static final long HANG_GUARD_MILLIS = 30_000;
+
     @Mock
     private Gossiper mockGossiper;
 
     private SchemaHelper schemaHelper;
+
+    private InetAddressAndPort remoteEndpoint;
 
     private EndpointState currentEndpointState;
     private EndpointState previousEndpointState;
@@ -68,7 +77,7 @@ public class TestSchemaHelper
         previousEndpointState = createEndpointStateWithSchema();
 
         InetAddressAndPort localEndpoint = InetAddressAndPort.getByAddress(InetAddress.getLoopbackAddress());
-        InetAddressAndPort remoteEndpoint = InetAddressAndPort.getByAddress(InetAddress.getByName("127.0.0.2"));
+        remoteEndpoint = InetAddressAndPort.getByAddress(InetAddress.getByName("127.0.0.2"));
         when(mockGossiper.getLiveMembers()).thenReturn(ImmutableSet.of(localEndpoint, remoteEndpoint));
 
         schemaHelper = new SchemaHelper(localEndpoint, mockGossiper, RETRY_INTERVAL_MILLIS);
@@ -80,52 +89,57 @@ public class TestSchemaHelper
         ClientInitializer.afterClass();
     }
 
-    @Test(timeout = (RETRY_INTERVAL_MILLIS) - 1)
+    @Test(timeout = HANG_GUARD_MILLIS)
     public void testSyncedFromStart() throws UnknownHostException
     {
         givenLocalStateOrder(currentEndpointState);
         givenRemoteStateOrder(currentEndpointState);
 
         assertThat(schemaHelper.areSchemasAligned(10 * RETRY_INTERVAL_MILLIS)).isTrue();
+
+        thenRemoteSchemaWasCheckedTimes(1);
     }
 
-    @Test(timeout = (3 * RETRY_INTERVAL_MILLIS) - 1)
+    @Test(timeout = HANG_GUARD_MILLIS)
     public void testRemoveSyncedAfterTwoTries() throws UnknownHostException
     {
         givenLocalStateOrder(currentEndpointState);
         givenRemoteStateOrder(null, previousEndpointState, currentEndpointState);
 
-        long startTime = System.currentTimeMillis();
+        long startNanos = System.nanoTime();
 
         assertThat(schemaHelper.areSchemasAligned(10 * RETRY_INTERVAL_MILLIS)).isTrue();
 
-        assertWaitTimeInMillis(startTime, 2 * RETRY_INTERVAL_MILLIS);
+        assertWaitTimeAtLeastMillis(startNanos, 2 * RETRY_INTERVAL_MILLIS);
+        thenRemoteSchemaWasCheckedTimes(3);
     }
 
-    @Test(timeout = (2 * RETRY_INTERVAL_MILLIS) - 1)
+    @Test(timeout = HANG_GUARD_MILLIS)
     public void testSyncTimeout() throws UnknownHostException
     {
         givenLocalStateOrder(currentEndpointState);
         givenRemoteStateOrder(previousEndpointState);
 
-        long startTime = System.currentTimeMillis();
+        long startNanos = System.nanoTime();
 
         assertThat(schemaHelper.areSchemasAligned(RETRY_INTERVAL_MILLIS)).isFalse();
 
-        assertWaitTimeInMillis(startTime, RETRY_INTERVAL_MILLIS);
+        assertWaitTimeAtLeastMillis(startNanos, RETRY_INTERVAL_MILLIS);
+        thenRemoteSchemaWasCheckedTimes(2);
     }
 
-    @Test(timeout = (3 * RETRY_INTERVAL_MILLIS) - 1)
+    @Test(timeout = HANG_GUARD_MILLIS)
     public void testNoLocalSchemaInFirstTry() throws UnknownHostException
     {
         givenLocalStateOrder(null, currentEndpointState);
         givenRemoteStateOrder(currentEndpointState);
 
-        long startTime = System.currentTimeMillis();
+        long startNanos = System.nanoTime();
 
         assertThat(schemaHelper.areSchemasAligned(10 * RETRY_INTERVAL_MILLIS)).isTrue();
 
-        assertWaitTimeInMillis(startTime, RETRY_INTERVAL_MILLIS);
+        assertWaitTimeAtLeastMillis(startNanos, RETRY_INTERVAL_MILLIS);
+        thenRemoteSchemaWasCheckedTimes(1);
     }
 
     private void givenLocalStateOrder(EndpointState endpointState, EndpointState... endpointStates)
@@ -137,7 +151,6 @@ public class TestSchemaHelper
 
     private void givenRemoteStateOrder(EndpointState endpointState, EndpointState... endpointStates) throws UnknownHostException
     {
-        InetAddressAndPort remoteEndpoint = InetAddressAndPort.getByAddress(InetAddress.getByName("127.0.0.2"));
         when(mockGossiper.getEndpointStateForEndpoint(eq(remoteEndpoint)))
         .thenReturn(endpointState, endpointStates);
     }
@@ -152,9 +165,16 @@ public class TestSchemaHelper
         return endpointState;
     }
 
-    private void assertWaitTimeInMillis(long startTime, long millis)
+    private void assertWaitTimeAtLeastMillis(long startNanos, long minMillis)
     {
-        long now = System.currentTimeMillis();
-        assertThat(now - startTime).isGreaterThanOrEqualTo(millis);
+        // Thread.sleep() waits at least the requested time as measured by the monotonic clock used by nanoTime().
+        // The wall clock (currentTimeMillis) has no such guarantee, and is only accurate to a millisecond.
+        long elapsedNanos = System.nanoTime() - startNanos;
+        assertThat(elapsedNanos).isGreaterThanOrEqualTo(TimeUnit.MILLISECONDS.toNanos(minMillis));
+    }
+
+    private void thenRemoteSchemaWasCheckedTimes(int times)
+    {
+        verify(mockGossiper, times(times)).getEndpointStateForEndpoint(eq(remoteEndpoint));
     }
 }
