@@ -97,6 +97,8 @@ The example below will suppress/hide blobs values from being logged.
 ```YAML
 bound_value_suppressor: SuppressBlobs
 ```
+Large values can also be suppressed by size rather than by type, regardless of whether they are blobs, using
+```SuppressLargeValues``` together with ```bound_value_size_limit``` (see the ```audit.yaml``` reference documentation).
 It is also possible to plugin a custom suppressor.
 
 ## Configure Logback
