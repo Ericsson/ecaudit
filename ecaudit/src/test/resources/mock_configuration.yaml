@@ -23,6 +23,7 @@ log_timing_strategy: post_logging
 wrapped_authorizer: org.apache.cassandra.auth.AllowAllAuthorizer
 
 bound_value_suppressor: SuppressBlobs
+bound_value_size_limit: 4096
 
 whitelist_cache_validity_in_ms: 42
 whitelist_cache_update_interval_in_ms: 41

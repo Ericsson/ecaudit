@@ -121,6 +121,12 @@ logger_backend:
 #                                   be logged. This suppressor can be useful to avoid logging sensitive or less useful
 #                                   information.
 #
+# - SuppressLargeValues          -> Suppress values whose serialized size exceeds bound_value_size_limit (bytes).
+#                                   Suppressed values are replaced by a "<N bytes>"-tag showing the actual size, e.g.
+#                                   "<1048576 bytes>". The size is checked before the value is extracted, which avoids
+#                                   the cost of rendering very large values such as big blobs. When this suppressor is
+#                                   selected, bound_value_size_limit must be set (see below).
+#
 # Note - The suppressor only impacts the log message if the OPERATION field is logged (see log_format above).
 # If OPERATION_NAKED is selected then no bound values will be logged.
 #
@@ -130,6 +136,11 @@ logger_backend:
 # By default SuppressNothing will be used.
 #
 # bound_value_suppressor: SuppressBlobs
+
+# The maximum serialized size, in bytes, of a bound value before it is suppressed by SuppressLargeValues.
+# Only used when bound_value_suppressor is set to SuppressLargeValues, in which case it is required.
+#
+# bound_value_size_limit: 65536
 
 
 # Validity period for whitelist cache (processing role based whitelist logic can be an expensive operation depending

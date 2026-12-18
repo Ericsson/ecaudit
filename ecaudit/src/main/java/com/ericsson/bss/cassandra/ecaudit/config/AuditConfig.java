@@ -84,6 +84,12 @@ public class AuditConfig
         return yamlConfig.getBoundValueSuppressor();
     }
 
+    public Integer getBoundValueSizeLimit()
+    {
+        loadConfigIfNeeded();
+        return yamlConfig.getBoundValueSizeLimit();
+    }
+
     public int getWhitelistCacheValidity()
     {
         loadConfigIfNeeded();
