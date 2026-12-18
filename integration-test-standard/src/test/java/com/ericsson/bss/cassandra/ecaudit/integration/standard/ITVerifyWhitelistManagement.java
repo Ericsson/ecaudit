@@ -357,6 +357,27 @@ public class ITVerifyWhitelistManagement
         superSession.execute("ALTER ROLE temporary_user WITH OPTIONS = { 'grant_audit_whitelist_for_all' : 'roles/t%s' }");
     }
 
+    @Test (expected = InvalidQueryException.class)
+    public void testSuperUserCanNotWhitelistOnRecursiveGrantResource()
+    {
+        given_temporary_user(superSession);
+        superSession.execute("ALTER ROLE temporary_user WITH OPTIONS = { 'grant_audit_whitelist_for_all' : 'grants/grants/data/ks/table' }");
+    }
+
+    @Test (expected = InvalidQueryException.class)
+    public void testSuperUserCanNotWhitelistOnInvalidKeyspaceName()
+    {
+        given_temporary_user(superSession);
+        superSession.execute("ALTER ROLE temporary_user WITH OPTIONS = { 'grant_audit_whitelist_for_all' : 'data/ks space/table' }");
+    }
+
+    @Test (expected = InvalidQueryException.class)
+    public void testSuperUserCanNotWhitelistOnInvalidFunctionResource()
+    {
+        given_temporary_user(superSession);
+        superSession.execute("ALTER ROLE temporary_user WITH OPTIONS = { 'grant_audit_whitelist_for_all' : 'functions/k,s' }");
+    }
+
     @Test
     public void testTrustedUserCanDelegateWhitelistedRole()
     {
