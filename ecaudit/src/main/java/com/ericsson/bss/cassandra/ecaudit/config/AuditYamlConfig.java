@@ -49,6 +49,7 @@ public final class AuditYamlConfig
     public String wrapped_authorizer;
     public String wrapped_authenticator;
     public String bound_value_suppressor;
+    public Integer bound_value_size_limit;
     public Integer whitelist_cache_validity_in_ms;
     public Integer whitelist_cache_update_interval_in_ms;
     public Integer whitelist_cache_max_entries;
@@ -122,6 +123,11 @@ public final class AuditYamlConfig
     String getBoundValueSuppressor()
     {
         return bound_value_suppressor == null ? DEFAULT_BOUND_VALUE_SUPPRESSOR : bound_value_suppressor;
+    }
+
+    Integer getBoundValueSizeLimit()
+    {
+        return bound_value_size_limit;
     }
 
     public Integer getWhitelistCacheValidity()

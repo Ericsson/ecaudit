@@ -35,6 +35,7 @@ import org.junit.runner.RunWith;
 import com.ericsson.bss.cassandra.ecaudit.config.AuditConfig;
 import com.ericsson.bss.cassandra.ecaudit.config.AuditYamlConfigurationLoader;
 import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.BoundValueSuppressor;
+import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.SuppressLargeValues;
 import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.SuppressNothing;
 import com.ericsson.bss.cassandra.ecaudit.facade.Auditor;
 import com.ericsson.bss.cassandra.ecaudit.facade.DefaultAuditor;
@@ -259,6 +260,42 @@ public class TestAuditAdapterFactory
         AuditAdapter adapter = AuditAdapterFactory.createAuditAdapter(config);
         // Then
         assertThat(adapter.getBoundValueSuppressor()).isInstanceOf(CustomTestSuppressor.class);
+    }
+
+    @Test
+    public void testCreateSuppressLargeValuesWithLimit()
+    {
+        // Given
+        AuditConfig config = givenAuditConfigWithBoundValueSuppressor(SuppressLargeValues.class.getName());
+        when(config.getBoundValueSizeLimit()).thenReturn(1024);
+        // When
+        AuditAdapter adapter = AuditAdapterFactory.createAuditAdapter(config);
+        // Then
+        assertThat(adapter.getBoundValueSuppressor()).isInstanceOf(SuppressLargeValues.class);
+    }
+
+    @Test
+    public void testCreateSuppressLargeValuesWithoutLimitThrows()
+    {
+        // Given
+        AuditConfig config = givenAuditConfigWithBoundValueSuppressor(SuppressLargeValues.class.getName());
+        when(config.getBoundValueSizeLimit()).thenReturn(null);
+        // Then throw
+        assertThatExceptionOfType(ConfigurationException.class)
+        .isThrownBy(() -> AuditAdapterFactory.createAuditAdapter(config))
+        .withMessageContaining("bound_value_size_limit must be configured");
+    }
+
+    @Test
+    public void testCreateSuppressLargeValuesWithNegativeLimitThrows()
+    {
+        // Given
+        AuditConfig config = givenAuditConfigWithBoundValueSuppressor(SuppressLargeValues.class.getName());
+        when(config.getBoundValueSizeLimit()).thenReturn(-1);
+        // Then throw
+        assertThatExceptionOfType(ConfigurationException.class)
+        .isThrownBy(() -> AuditAdapterFactory.createAuditAdapter(config))
+        .withMessageContaining("bound_value_size_limit must not be negative");
     }
 
     public static class CustomTestSuppressor implements BoundValueSuppressor

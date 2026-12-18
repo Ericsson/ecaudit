@@ -26,6 +26,7 @@ import org.slf4j.LoggerFactory;
 import com.ericsson.bss.cassandra.ecaudit.config.AuditConfig;
 import com.ericsson.bss.cassandra.ecaudit.entry.factory.AuditEntryBuilderFactory;
 import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.BoundValueSuppressor;
+import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.SuppressLargeValues;
 import com.ericsson.bss.cassandra.ecaudit.facade.Auditor;
 import com.ericsson.bss.cassandra.ecaudit.facade.DefaultAuditor;
 import com.ericsson.bss.cassandra.ecaudit.filter.AuditFilter;
@@ -157,6 +158,26 @@ final class AuditAdapterFactory
             String packageName = BoundValueSuppressor.class.getPackage().getName();
             suppressorClassName = packageName + "." + suppressorClassName;
         }
+
+        if (SuppressLargeValues.class.getName().equals(suppressorClassName))
+        {
+            return createSuppressLargeValues(auditConfig);
+        }
+
         return FBUtilities.construct(suppressorClassName, "BoundValueSuppressor");
+    }
+
+    private static BoundValueSuppressor createSuppressLargeValues(AuditConfig auditConfig)
+    {
+        Integer sizeLimit = auditConfig.getBoundValueSizeLimit();
+        if (sizeLimit == null)
+        {
+            throw new ConfigurationException("bound_value_size_limit must be configured when bound_value_suppressor is SuppressLargeValues");
+        }
+        if (sizeLimit < 0)
+        {
+            throw new ConfigurationException("bound_value_size_limit must not be negative, was " + sizeLimit);
+        }
+        return new SuppressLargeValues(sizeLimit);
     }
 }
