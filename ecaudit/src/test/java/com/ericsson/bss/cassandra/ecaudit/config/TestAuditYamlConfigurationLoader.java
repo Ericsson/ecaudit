@@ -120,6 +120,7 @@ public class TestAuditYamlConfigurationLoader
         assertThat(config.getYamlWhitelist()).containsOnly("User1", "User2");
         assertThat(config.isPostLogging()).isTrue();
         assertThat(config.getBoundValueSuppressor()).isEqualTo("SuppressBlobs");
+        assertThat(config.getBoundValueSizeLimit()).isEqualTo(4096);
         assertThat(config.getWhitelistCacheValidity()).isEqualTo(42);
         assertThat(config.getWhitelistCacheUpdateInterval()).isEqualTo(41);
         assertThat(config.getWhitelistCacheMaxEntries()).isEqualTo(40);

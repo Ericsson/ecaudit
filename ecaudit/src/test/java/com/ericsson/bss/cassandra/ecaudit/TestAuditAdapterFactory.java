@@ -298,6 +298,18 @@ public class TestAuditAdapterFactory
         .withMessageContaining("bound_value_size_limit must not be negative");
     }
 
+    @Test
+    public void testStraySizeLimitWithOtherSuppressorIsIgnored()
+    {
+        // Given a size limit is set but the suppressor is not SuppressLargeValues
+        AuditConfig config = givenAuditConfigWithBoundValueSuppressor(SuppressNothing.class.getName());
+        when(config.getBoundValueSizeLimit()).thenReturn(4096);
+        // When
+        AuditAdapter adapter = AuditAdapterFactory.createAuditAdapter(config);
+        // Then the configured suppressor is still used, the stray limit is ignored (a warning is logged)
+        assertThat(adapter.getBoundValueSuppressor()).isInstanceOf(SuppressNothing.class);
+    }
+
     public static class CustomTestSuppressor implements BoundValueSuppressor
     {
         @Override

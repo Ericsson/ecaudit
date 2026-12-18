@@ -164,6 +164,12 @@ final class AuditAdapterFactory
             return createSuppressLargeValues(auditConfig);
         }
 
+        if (auditConfig.getBoundValueSizeLimit() != null && LOG.isWarnEnabled())
+        {
+            LOG.warn("bound_value_size_limit is configured but is ignored because bound_value_suppressor is {} and not SuppressLargeValues",
+                     auditConfig.getBoundValueSuppressor());
+        }
+
         return FBUtilities.construct(suppressorClassName, "BoundValueSuppressor");
     }
 
