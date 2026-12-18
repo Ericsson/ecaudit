@@ -358,9 +358,10 @@ public class AuditEntryBuilderFactory
         }
         catch (RuntimeException e)
         {
-            // TODO: We should be able to fix this
-            // This would be the result of a query towards a non-existing resource in a batch statement
-            // But right now we don't get here since batch statements fail pre-processing
+            // A query towards a non-existing resource in a batch statement could reach here, but in
+            // practice batch statements fail pre-processing before this point. This is kept as a failsafe:
+            // should Cassandra ever change so we do reach here, we fail in a controlled way rather than
+            // letting an unexpected exception escape.
             LOG.error("Failed to parse and prepare BatchStatement when mapping single query for audit", e);
             throw new CassandraAuditException("Failed to parse and prepare BatchStatement when mapping single query for audit", e);
         }
