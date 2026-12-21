@@ -84,6 +84,12 @@ public class AuditConfig
         return yamlConfig.getBoundValueSuppressor();
     }
 
+    public List<String> getBoundValueSuppressors()
+    {
+        loadConfigIfNeeded();
+        return yamlConfig.getBoundValueSuppressors();
+    }
+
     public Integer getBoundValueSizeLimit()
     {
         loadConfigIfNeeded();

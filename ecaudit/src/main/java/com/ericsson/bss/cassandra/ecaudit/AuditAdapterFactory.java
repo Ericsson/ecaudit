@@ -16,7 +16,9 @@
 package com.ericsson.bss.cassandra.ecaudit;
 
 import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import com.ericsson.bss.cassandra.ecaudit.common.annotation.VisibleForTesting;
@@ -26,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import com.ericsson.bss.cassandra.ecaudit.config.AuditConfig;
 import com.ericsson.bss.cassandra.ecaudit.entry.factory.AuditEntryBuilderFactory;
 import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.BoundValueSuppressor;
+import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.CompositeBoundValueSuppressor;
 import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.SuppressLargeValues;
 import com.ericsson.bss.cassandra.ecaudit.facade.Auditor;
 import com.ericsson.bss.cassandra.ecaudit.facade.DefaultAuditor;
@@ -152,25 +155,50 @@ final class AuditAdapterFactory
 
     private static BoundValueSuppressor createBoundValueSuppressor(AuditConfig auditConfig)
     {
-        String suppressorClassName = auditConfig.getBoundValueSuppressor();
+        List<String> configuredSuppressors;
+        try
+        {
+            configuredSuppressors = auditConfig.getBoundValueSuppressors();
+        }
+        catch (IllegalArgumentException e)
+        {
+            throw new ConfigurationException(e.getMessage(), e);
+        }
+
+        List<BoundValueSuppressor> suppressors = new ArrayList<>(configuredSuppressors.size());
+        boolean suppressLargeValuesConfigured = false;
+        for (String configuredSuppressor : configuredSuppressors)
+        {
+            String suppressorClassName = qualifySuppressorClassName(configuredSuppressor);
+            if (SuppressLargeValues.class.getName().equals(suppressorClassName))
+            {
+                suppressLargeValuesConfigured = true;
+                suppressors.add(createSuppressLargeValues(auditConfig));
+            }
+            else
+            {
+                suppressors.add(FBUtilities.construct(suppressorClassName, "BoundValueSuppressor"));
+            }
+        }
+
+        if (!suppressLargeValuesConfigured && auditConfig.getBoundValueSizeLimit() != null && LOG.isWarnEnabled())
+        {
+            LOG.warn("bound_value_size_limit is configured but is ignored because SuppressLargeValues is not among "
+                     + "the configured bound_value_suppressor values {}",
+                     configuredSuppressors);
+        }
+
+        return suppressors.size() == 1 ? suppressors.get(0) : new CompositeBoundValueSuppressor(suppressors);
+    }
+
+    private static String qualifySuppressorClassName(String suppressorClassName)
+    {
         if (!suppressorClassName.contains("."))
         {
             String packageName = BoundValueSuppressor.class.getPackage().getName();
-            suppressorClassName = packageName + "." + suppressorClassName;
+            return packageName + "." + suppressorClassName;
         }
-
-        if (SuppressLargeValues.class.getName().equals(suppressorClassName))
-        {
-            return createSuppressLargeValues(auditConfig);
-        }
-
-        if (auditConfig.getBoundValueSizeLimit() != null && LOG.isWarnEnabled())
-        {
-            LOG.warn("bound_value_size_limit is configured but is ignored because bound_value_suppressor is {} and not SuppressLargeValues",
-                     auditConfig.getBoundValueSuppressor());
-        }
-
-        return FBUtilities.construct(suppressorClassName, "BoundValueSuppressor");
+        return suppressorClassName;
     }
 
     private static BoundValueSuppressor createSuppressLargeValues(AuditConfig auditConfig)
@@ -178,7 +206,7 @@ final class AuditAdapterFactory
         Integer sizeLimit = auditConfig.getBoundValueSizeLimit();
         if (sizeLimit == null)
         {
-            throw new ConfigurationException("bound_value_size_limit must be configured when bound_value_suppressor is SuppressLargeValues");
+            throw new ConfigurationException("bound_value_size_limit must be configured when SuppressLargeValues is configured in bound_value_suppressor");
         }
         if (sizeLimit < 0)
         {

@@ -135,10 +135,15 @@ logger_backend:
 #
 # By default SuppressNothing will be used.
 #
-# bound_value_suppressor: SuppressBlobs
+# Several suppressors can be combined as a list. They are applied in order and the first suppressor that
+# returns a replacement wins, so [SuppressBlobs, SuppressLargeValues] hides blob types without exposing their
+# size, while other values larger than bound_value_size_limit are replaced by their size. A single name keeps
+# working as before.
+#
+# bound_value_suppressor: [SuppressBlobs, SuppressLargeValues]
 
 # The maximum serialized size, in bytes, of a bound value before it is suppressed by SuppressLargeValues.
-# Only used when bound_value_suppressor is set to SuppressLargeValues, in which case it is required.
+# Required when SuppressLargeValues is included in bound_value_suppressor; otherwise it is ignored with a warning.
 #
 # bound_value_size_limit: 65536
 

@@ -1,0 +1,2 @@
+bound_value_suppressor: [SuppressBlobs, SuppressLargeValues]
+bound_value_size_limit: 4096
