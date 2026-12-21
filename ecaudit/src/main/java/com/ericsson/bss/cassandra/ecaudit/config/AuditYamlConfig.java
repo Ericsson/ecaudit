@@ -15,6 +15,7 @@
  */
 package com.ericsson.bss.cassandra.ecaudit.config;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +49,7 @@ public final class AuditYamlConfig
     public LoggerTiming log_timing_strategy;
     public String wrapped_authorizer;
     public String wrapped_authenticator;
-    public String bound_value_suppressor;
+    public Object bound_value_suppressor;
     public Integer bound_value_size_limit;
     public Integer whitelist_cache_validity_in_ms;
     public Integer whitelist_cache_update_interval_in_ms;
@@ -122,7 +123,48 @@ public final class AuditYamlConfig
 
     String getBoundValueSuppressor()
     {
-        return bound_value_suppressor == null ? DEFAULT_BOUND_VALUE_SUPPRESSOR : bound_value_suppressor;
+        return getBoundValueSuppressors().get(0);
+    }
+
+    List<String> getBoundValueSuppressors()
+    {
+        if (bound_value_suppressor == null)
+        {
+            return Collections.singletonList(DEFAULT_BOUND_VALUE_SUPPRESSOR);
+        }
+        if (bound_value_suppressor instanceof String)
+        {
+            return Collections.singletonList(requireSuppressorName((String) bound_value_suppressor));
+        }
+        if (bound_value_suppressor instanceof List)
+        {
+            List<?> configured = (List<?>) bound_value_suppressor;
+            if (configured.isEmpty())
+            {
+                throw new IllegalArgumentException("bound_value_suppressor must not be empty");
+            }
+            List<String> suppressors = new ArrayList<>(configured.size());
+            for (Object entry : configured)
+            {
+                if (!(entry instanceof String))
+                {
+                    throw new IllegalArgumentException("bound_value_suppressor entries must be strings, was: " + entry);
+                }
+                suppressors.add(requireSuppressorName((String) entry));
+            }
+            return Collections.unmodifiableList(suppressors);
+        }
+        throw new IllegalArgumentException("bound_value_suppressor must be a string or a list of strings, was: "
+                                           + bound_value_suppressor);
+    }
+
+    private static String requireSuppressorName(String name)
+    {
+        if (name == null || name.trim().isEmpty())
+        {
+            throw new IllegalArgumentException("bound_value_suppressor entries must not be blank");
+        }
+        return name.trim();
     }
 
     Integer getBoundValueSizeLimit()

@@ -20,6 +20,7 @@ import java.lang.reflect.Field;
 import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +36,8 @@ import org.junit.runner.RunWith;
 import com.ericsson.bss.cassandra.ecaudit.config.AuditConfig;
 import com.ericsson.bss.cassandra.ecaudit.config.AuditYamlConfigurationLoader;
 import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.BoundValueSuppressor;
+import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.CompositeBoundValueSuppressor;
+import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.SuppressBlobs;
 import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.SuppressLargeValues;
 import com.ericsson.bss.cassandra.ecaudit.entry.suppressor.SuppressNothing;
 import com.ericsson.bss.cassandra.ecaudit.facade.Auditor;
@@ -310,6 +313,46 @@ public class TestAuditAdapterFactory
         assertThat(adapter.getBoundValueSuppressor()).isInstanceOf(SuppressNothing.class);
     }
 
+    @Test
+    public void testCreateCombinedBoundValueSuppressors()
+    {
+        AuditConfig config = givenAuditConfigWithBoundValueSuppressors(
+                Arrays.asList("SuppressBlobs", "SuppressLargeValues"));
+        when(config.getBoundValueSizeLimit()).thenReturn(1024);
+
+        AuditAdapter adapter = AuditAdapterFactory.createAuditAdapter(config);
+
+        assertThat(adapter.getBoundValueSuppressor()).isInstanceOf(CompositeBoundValueSuppressor.class);
+        CompositeBoundValueSuppressor composite = (CompositeBoundValueSuppressor) adapter.getBoundValueSuppressor();
+        assertThat(composite.getSuppressors()).hasSize(2);
+        assertThat(composite.getSuppressors().get(0)).isInstanceOf(SuppressBlobs.class);
+        assertThat(composite.getSuppressors().get(1)).isInstanceOf(SuppressLargeValues.class);
+    }
+
+    @Test
+    public void testCombinedSuppressLargeValuesWithoutLimitThrows()
+    {
+        AuditConfig config = givenAuditConfigWithBoundValueSuppressors(
+                Arrays.asList("SuppressBlobs", "SuppressLargeValues"));
+        when(config.getBoundValueSizeLimit()).thenReturn(null);
+
+        assertThatExceptionOfType(ConfigurationException.class)
+        .isThrownBy(() -> AuditAdapterFactory.createAuditAdapter(config))
+        .withMessageContaining("bound_value_size_limit must be configured");
+    }
+
+    @Test
+    public void testUnknownCombinedBoundValueSuppressorThrows()
+    {
+        AuditConfig config = givenAuditConfigWithBoundValueSuppressors(
+                Arrays.asList("SuppressBlobs", "com.suppressor.InvalidSuppressorClass"));
+
+        assertThatExceptionOfType(ConfigurationException.class)
+        .isThrownBy(() -> AuditAdapterFactory.createAuditAdapter(config))
+        .withMessageContaining("Unable to find BoundValueSuppressor class")
+        .withMessageContaining("com.suppressor.InvalidSuppressorClass");
+    }
+
     public static class CustomTestSuppressor implements BoundValueSuppressor
     {
         @Override
@@ -329,7 +372,8 @@ public class TestAuditAdapterFactory
         ParameterizedClass parameterizedClass = new ParameterizedClass(s, parameters);
         AuditConfig auditConfig = mock(AuditConfig.class);
         when(auditConfig.getLoggerBackendParameters()).thenReturn(parameterizedClass);
-        when(auditConfig.getBoundValueSuppressor()).thenReturn(SuppressNothing.class.getName());
+        when(auditConfig.getBoundValueSuppressors())
+        .thenReturn(Collections.singletonList(SuppressNothing.class.getName()));
         return auditConfig;
     }
 
@@ -368,8 +412,13 @@ public class TestAuditAdapterFactory
 
     private AuditConfig givenAuditConfigWithBoundValueSuppressor(String suppressorName)
     {
+        return givenAuditConfigWithBoundValueSuppressors(Collections.singletonList(suppressorName));
+    }
+
+    private AuditConfig givenAuditConfigWithBoundValueSuppressors(List<String> suppressorNames)
+    {
         AuditConfig config = givenAuditConfig("com.ericsson.bss.cassandra.ecaudit.logger.Slf4jAuditLogger", Collections.emptyMap());
-        when(config.getBoundValueSuppressor()).thenReturn(suppressorName);
+        when(config.getBoundValueSuppressors()).thenReturn(suppressorNames);
         return config;
     }
 }

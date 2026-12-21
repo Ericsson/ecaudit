@@ -120,11 +120,23 @@ public class TestAuditYamlConfigurationLoader
         assertThat(config.getYamlWhitelist()).containsOnly("User1", "User2");
         assertThat(config.isPostLogging()).isTrue();
         assertThat(config.getBoundValueSuppressor()).isEqualTo("SuppressBlobs");
+        assertThat(config.getBoundValueSuppressors()).containsExactly("SuppressBlobs");
         assertThat(config.getBoundValueSizeLimit()).isEqualTo(4096);
         assertThat(config.getWhitelistCacheValidity()).isEqualTo(42);
         assertThat(config.getWhitelistCacheUpdateInterval()).isEqualTo(41);
         assertThat(config.getWhitelistCacheMaxEntries()).isEqualTo(40);
         assertThat(config.isSuppressPrepareStatements()).isEqualTo(false);
+    }
+
+    @Test
+    public void testCombinedBoundValueSuppressorsConfiguration()
+    {
+        Properties properties = getProperties("combined_bound_value_suppressors.yaml");
+
+        AuditConfig config = givenLoadedConfig(properties);
+
+        assertThat(config.getBoundValueSuppressors()).containsExactly("SuppressBlobs", "SuppressLargeValues");
+        assertThat(config.getBoundValueSizeLimit()).isEqualTo(4096);
     }
 
     @Test
